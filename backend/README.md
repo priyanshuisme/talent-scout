@@ -1,0 +1,97 @@
+# Talent Market Scout Agent — backend
+
+A human-in-the-loop **LangGraph** agent that turns a hiring request ("Data Analyst, Bangalore") into an
+evidence-backed market brief: how many relevant jobs are open, what they pay (median and middle 50%,
+in one currency per year), which skills employers ask for, and how hard the role is to hire.
+Every number is computed in plain Python from real postings. The LLM only judges ambiguity, plans
+the search, extracts skills and writes the prose.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the graph, every state field, and the design decisions.
+
+## Quick start
+
+```bash
+cd backend
+uv venv --python 3.12 .venv            # or: python3.12 -m venv .venv
+uv pip install -r requirements.txt     # or: .venv/bin/pip install -r requirements.txt
+cp .env.example .env                   # then add GOOGLE_API_KEY (optional: GROQ_API_KEY, JOOBLE_KEY_*)
+
+.venv/bin/python -m pytest             # 100+ tests, network blocked, ~1 s
+.venv/bin/python -m app.cli "Data Analyst, Bangalore"     # offline fixtures, pauses for plan approval
+.venv/bin/python -m app.cli "Engineer, Texas"             # asks clarifying questions first
+.venv/bin/uvicorn app.api:app --reload --port 8000         # API for the frontend
+```
+
+With no API keys at all, the agent still runs end to end: fixtures replace the jobs API, and
+deterministic heuristics replace the LLM. The brief's run notes always say which path was used.
+
+## CLI
+
+```bash
+python -m app.cli "Engineer, Texas"                         # interactive: answer questions, approve/edit plan
+python -m app.cli --role "Data Analyst" --location Bangalore --currency USD --auto-approve
+python -m app.cli "Engineer, Texas" --answer role_discipline=Software --answer location_scope=Austin --auto-approve
+python -m app.cli "Data Analyst, Bangalore" --auto-approve --out ../samples/clear_run   # saves brief.json/.md + questions.json
+python -m app.cli --budget                                   # today's live Jooble usage
+```
+
+Every run ends with a budget report (`live calls used today / cap`).
+
+## API
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/runs` | Start a run. Body: `{"raw_request": "Engineer, Texas"}` or `{"role", "location", "seniority", "work_mode", "currency", "user_id"}`. Returns `thread_id`. |
+| GET | `/runs/{id}/stream?after=<seq>` | SSE: `status`, `node` (progress), `pause`, `done`, `error`. Replays events after `seq`; **ends at each pause**, so reconnect after resuming. |
+| POST | `/runs/{id}/resume` | Clarify pause: `{"answers": {"<question_id>": "..."}}`. Plan pause: `{"approved": true}` or `{"plan": {"title_variants": [...], ...}}`. |
+| GET | `/runs/{id}` | Status, pause payload, plan, Q&A, counts, final brief (JSON + Markdown). |
+| GET | `/budget`, `/graph`, `/health` | Live-API usage, Mermaid diagram of the graph, config check. |
+
+CORS allows `http://localhost:5173` (plus `FRONTEND_ORIGIN`).
+
+## Configuration (`.env`)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GOOGLE_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | –, `gemini-3.5-flash`, `gemini-3.5-flash-lite` | Primary LLM, then a second Gemini model |
+| `GROQ_API_KEY`, `GROQ_MODEL` | –, `llama-3.3-70b-versatile` | Fallback LLM (used only if a key is set) |
+| `LLM_MODE` | `auto` | `heuristic` = never call an LLM (offline demo/tests) |
+| `JOBS_SOURCES` | `fixture` | Ordered provider fallback chain, e.g. `jooble,fixture` |
+| `ALLOW_LIVE_API` | `0` | Live jobs-API calls are blocked unless `1` |
+| `JOOBLE_KEY_US`, `JOOBLE_KEY_IN`, `JOOBLE_KEY_<CC>` | – | One Jooble key **per country** (`JOOBLE_API_KEY` = US alias) |
+| `DAILY_API_CAP` / `RUN_LIVE_CALL_CAP` | `60` / `8` | Hard caps on live calls per UTC day / per run |
+| `MIN_RELEVANT_POSTINGS` | `15` | Fewer relevant postings than this triggers broadening (max 2 retries) |
+| `CHECKPOINTER` / `STORE` | `memory` / `sqlite` | Swap in `SqliteSaver` / persistent preference store |
+| `USER_ID` | `default` | Whose preferences the long-term memory loads |
+
+### Jobs API budget (Jooble = 100 requests/day per key)
+- Default is offline fixtures. Live calls need `JOBS_SOURCES=jooble,...` **and** `ALLOW_LIVE_API=1`
+  (the CLI flags are `--sources jooble,fixture --allow-live`).
+- Every live response is cached on disk (`.cache/responses/`), so an identical request is never sent twice.
+- A persistent counter (`.cache/api_budget.json`, resets at midnight UTC) enforces `DAILY_API_CAP`. Every
+  attempt counts, retries included. A 429 marks that country's key as exhausted for the day.
+- Per run: max 3 title variants × 2 pages, max 2 broaden retries, max `RUN_LIVE_CALL_CAP` live calls.
+- Tests never touch the network: a socket guard fails any test that tries.
+
+## Adding a jobs provider
+Copy `app/tools/providers/template.py`, implement `search()` (translate the API to `Posting`), then add one
+line to `PROVIDERS` in `registry.py` and list it in `JOBS_SOURCES`. Caching, budget, retries and
+fallback come from the gateway automatically.
+
+## Fixtures
+`python scripts/generate_fixtures.py` regenerates six seeded synthetic sets (all companies fictional):
+416 Data Analyst postings in Bangalore (forces parallel batching), a 3-posting niche role, messy Indian
+salary strings, hourly US pay, heavy duplicates, and the ambiguous "Engineer, Texas". Synthetic dates are
+shifted so the newest posting is "today". Recorded live responses can be dropped into `fixtures/` too.
+
+## Known limitations
+- **Snippets, not full descriptions:** Jooble returns a short excerpt, so skill counts undercount. Skill
+  insights are capped at Medium confidence for this reason.
+- **Demand-side outlook only:** we see openings, not candidate supply. "Hard to fill" for very few postings
+  is a proxy (a specialised niche), not a measured talent shortage.
+- **Salary periods are sometimes inferred** from magnitude when the text doesn't say, and other currencies
+  are converted at a static FX table. Both are counted and flagged in the brief.
+- **Relevance is title-based** (all words of a plan variant must appear in the title). It's transparent,
+  but it can miss creative titles.
+- **Fixture data is synthetic.** Every brief built on it carries a warning saying so.
+- The API keeps SSE event history in memory. Run *state* survives restarts only with `CHECKPOINTER=sqlite`.
