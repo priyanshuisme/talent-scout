@@ -1,0 +1,38 @@
+@import 'tailwindcss';
+
+/* Class-based dark mode (toggled on <html> by useTheme). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --color-brand-50: oklch(0.97 0.02 265);
+  --color-brand-100: oklch(0.93 0.04 265);
+  --color-brand-400: oklch(0.68 0.16 265);
+  --color-brand-500: oklch(0.58 0.2 265);
+  --color-brand-600: oklch(0.51 0.21 265);
+  --color-brand-700: oklch(0.45 0.19 265);
+  --animate-fade-in: fade-in 0.35s ease-out both;
+  --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 oklch(0.58 0.2 265 / 0.45); }
+    100% { box-shadow: 0 0 0 10px oklch(0.58 0.2 265 / 0); }
+  }
+}
+
+@layer base {
+  html { @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100; color-scheme: light; }
+  html.dark { color-scheme: dark; }
+  body { @apply min-h-screen font-sans; }
+  html, body { overflow-x: clip; } /* off-canvas drawer must never widen the page */
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

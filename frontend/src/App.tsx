@@ -1,0 +1,78 @@
+import { lazy, Suspense, useState } from 'react'
+import { Header } from './components/layout/Header'
+import { RequestForm } from './components/request/RequestForm'
+import { RunView } from './components/run/RunView'
+import { ErrorState } from './components/states/ErrorState'
+import { HistoryPanel } from './components/history/HistoryPanel'
+import { useTheme } from './hooks/useTheme'
+import { useHistory } from './hooks/useHistory'
+import { useRun } from './hooks/useRun'
+import { useBackendStatus } from './hooks/useBackendStatus'
+import { DashboardSkeleton } from './components/ui/Skeleton'
+
+// Charts (recharts) are only needed once a brief exists: load them in a separate chunk.
+const BriefDashboard = lazy(() => import('./components/brief/BriefDashboard').then((m) => ({ default: m.BriefDashboard })))
+
+export default function App() {
+  const { theme, toggle } = useTheme()
+  const history = useHistory()
+  const { state, start, answer, approvePlan, load, reset } = useRun(history)
+  const backend = useBackendStatus()
+  const [historyOpen, setHistoryOpen] = useState(false)
+
+  const openRun = (threadId: string) => {
+    setHistoryOpen(false)
+    void load(threadId)
+  }
+
+  return (
+    <div className="min-h-screen">
+      <Header
+        theme={theme}
+        onToggleTheme={toggle}
+        online={backend.online}
+        health={backend.health}
+        budget={backend.budget}
+        onHome={reset}
+        onToggleHistory={() => setHistoryOpen((o) => !o)}
+        historyCount={history.entries.length}
+      />
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+        {state.status === 'idle' && (
+          <>
+            {backend.online === false && (
+              <div className="mx-auto mb-6 max-w-3xl rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+                The API is offline. Start the backend, then try again.
+              </div>
+            )}
+            <RequestForm onSubmit={(body) => void start(body)} disabled={backend.online === false} />
+          </>
+        )}
+        {(state.status === 'running' || state.status === 'paused_clarify' || state.status === 'paused_plan') && (
+          <RunView state={state} onAnswer={(a) => void answer(a)} onApprove={(p) => void approvePlan(p)} onCancel={reset} />
+        )}
+        {state.status === 'done' && state.brief && (
+          <Suspense fallback={<DashboardSkeleton />}>
+            <BriefDashboard brief={state.brief} markdown={state.markdown} dark={theme === 'dark'} onNew={reset} />
+          </Suspense>
+        )}
+        {state.status === 'error' && state.error && (
+          <ErrorState
+            error={state.error}
+            onRetry={state.threadId ? () => void load(state.threadId!) : state.request ? () => void start(state.request!) : undefined}
+            onReset={reset}
+          />
+        )}
+      </main>
+      <HistoryPanel
+        open={historyOpen}
+        entries={history.entries}
+        activeId={state.threadId}
+        onOpen={openRun}
+        onRemove={history.remove}
+        onClear={history.clear}
+        onClose={() => setHistoryOpen(false)}
+      />
+    </div>
+  )
+}
