@@ -45,7 +45,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--user", default=None, help="User id for remembered preferences")
     p.add_argument("--thread-id", default=None, help="Reuse a thread id (with CHECKPOINTER=sqlite to resume later)")
     p.add_argument("--answer", action="append", default=[], metavar="QUESTION_ID=ANSWER",
-                   help="Pre-supply an answer to a clarifying question (non-interactive)")
+                   help="Pre-supply an answer by question id or position, e.g. 1=Software (non-interactive)")
     p.add_argument("--auto-approve", action="store_true", help="Approve the search plan without asking")
     p.add_argument("--out", type=Path, help="Write brief.json, brief.md and questions.json to this folder")
     p.add_argument("--sources", help="Override JOBS_SOURCES, e.g. jooble,fixture")
@@ -67,10 +67,11 @@ def _ask(prompt: str) -> str:
 def _handle_clarify(payload: dict[str, Any], preset: dict[str, str]) -> dict[str, str]:
     print(f"\n⏸  I need a bit more detail (round {payload['round']} of {payload['max_rounds']}). {payload.get('reason', '')}")
     answers: dict[str, str] = {}
-    for q in payload["questions"]:
-        if q["id"] in preset:
-            answers[q["id"]] = preset[q["id"]]
-            print(f"   {q['question']} -> {preset[q['id']]} (pre-supplied)")
+    for pos, q in enumerate(payload["questions"], 1):
+        given = preset.get(q["id"], preset.get(str(pos)))  # by question id, or by position (1, 2, 3)
+        if given is not None:
+            answers[q["id"]] = given
+            print(f"   {q['question']} -> {given} (pre-supplied)")
             continue
         print(f"\n   {q['question']}")
         opts = q.get("options") or []

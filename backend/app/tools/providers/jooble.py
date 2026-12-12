@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+import json
 import os
 import re
 from datetime import datetime
@@ -191,4 +192,16 @@ class JoobleProvider(JobProvider):
             raise TransientProviderError(f"Malformed JSON from {safe}") from exc
         if not isinstance(data, dict):
             raise ProviderError(f"Unexpected response shape from {safe}")
+        self._record_raw(query, country, data)
         return parse_jooble_response(data, country, query.page)
+
+    @staticmethod
+    def _record_raw(query: SearchQuery, country: str, data: dict[str, Any]) -> None:
+        """Keep the raw body (.cache/raw/jooble/<cache key>.json) so parser fixes can be
+        re-applied to already-paid-for responses with scripts/rebuild_cache.py (0 calls)."""
+        try:
+            path = get_settings().cache_dir / "raw" / "jooble" / f"{query.cache_key('jooble')}.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({"query": query.model_dump(), "country": country, "body": data}, ensure_ascii=False))
+        except OSError:
+            pass  # recording is best-effort; never fail a paid call because of it
