@@ -1,25 +1,35 @@
 import type { ReactNode } from 'react'
 import type { Confidence, OutlookLabel } from '../../lib/types'
 
-type Tone = 'green' | 'amber' | 'red' | 'blue' | 'slate'
+export type Tone = 'success' | 'warning' | 'danger' | 'info' | 'primary' | 'neutral'
 
+/** Soft background + strong text + border, per semantic tone. */
 const TONES: Record<Tone, string> = {
-  green: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-400/20',
-  amber: 'bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-400/20',
-  red: 'bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-400/20',
-  blue: 'bg-brand-50 text-brand-700 ring-brand-600/20 dark:bg-brand-700/20 dark:text-brand-100 dark:ring-brand-400/30',
-  slate: 'bg-slate-100 text-slate-600 ring-slate-500/20 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-400/20',
+  success: 'bg-success-soft text-success border-success-border',
+  warning: 'bg-warning-soft text-warning border-warning-border',
+  danger: 'bg-danger-soft text-danger border-danger-border',
+  info: 'bg-info-soft text-info border-info-border',
+  primary: 'bg-primary-soft text-primary-strong border-transparent',
+  neutral: 'bg-surface-muted text-text-muted border-border',
+}
+const DOTS: Record<Tone, string> = {
+  success: 'bg-success', warning: 'bg-warning', danger: 'bg-danger', info: 'bg-info', primary: 'bg-primary', neutral: 'bg-text-muted',
 }
 
-export function Badge({ tone = 'slate', children }: { tone?: Tone; children: ReactNode }) {
+export function Badge({ tone = 'neutral', dot, size = 'sm', children }: { tone?: Tone; dot?: boolean; size?: 'sm' | 'md'; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[tone]}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-medium ${TONES[tone]} ${
+        size === 'md' ? 'px-2.5 py-1 text-sm' : 'px-2 py-0.5 text-xs'
+      }`}
+    >
+      {dot && <span className={`size-1.5 rounded-full ${DOTS[tone]}`} aria-hidden />}
       {children}
     </span>
   )
 }
 
-const CONFIDENCE_TONE: Record<Confidence, Tone> = { High: 'green', Medium: 'amber', Low: 'red' }
+const CONFIDENCE_TONE: Record<Confidence, Tone> = { High: 'success', Medium: 'warning', Low: 'danger' }
 const CONFIDENCE_HELP: Record<Confidence, string> = {
   High: '30+ postings with consistent evidence: safe to share',
   Medium: '10-29 postings or mixed evidence: share with a caveat',
@@ -34,16 +44,12 @@ export function ConfidenceBadge({ level }: { level: Confidence }) {
   )
 }
 
-const OUTLOOK_TONE: Record<OutlookLabel, Tone> = { Favourable: 'green', Competitive: 'amber', 'Hard to fill': 'red' }
+const OUTLOOK_TONE: Record<OutlookLabel, Tone> = { Favourable: 'success', Competitive: 'warning', 'Hard to fill': 'danger' }
 
 export function OutlookBadge({ label, large }: { label: OutlookLabel; large?: boolean }) {
-  const dot = { Favourable: 'bg-emerald-500', Competitive: 'bg-amber-500', 'Hard to fill': 'bg-rose-500' }[label]
   return (
-    <span className={large ? 'text-base' : ''}>
-      <Badge tone={OUTLOOK_TONE[label]}>
-        <span className={`size-1.5 rounded-full ${dot}`} />
-        {label}
-      </Badge>
-    </span>
+    <Badge tone={OUTLOOK_TONE[label]} dot size={large ? 'md' : 'sm'}>
+      {label}
+    </Badge>
   )
 }

@@ -1,12 +1,12 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Card } from '../ui/Card'
 import { EmptyChart } from '../states/EmptyState'
-import { chartTheme, tooltipStyle } from './chartTheme'
+import { axisTick, tooltipStyle, useChartTheme } from './chartTheme'
 import { pctOf } from '../../lib/format'
 import type { RecencyStats } from '../../lib/types'
 
 export function RecencyChart({ recency, dark }: { recency?: RecencyStats; dark: boolean }) {
-  const t = chartTheme(dark)
+  const t = useChartTheme('recency', dark)
   const data = recency?.age_buckets ?? []
   return (
     <Card title="Posting recency"
@@ -14,14 +14,16 @@ export function RecencyChart({ recency, dark }: { recency?: RecencyStats; dark: 
       {!recency?.n_with_date || !data.length ? (
         <EmptyChart message="Postings had no dates." />
       ) : (
-        <div className="h-56">
+        <div className="h-60">
           <ResponsiveContainer>
-            <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+            <BarChart data={data} margin={{ top: 20, right: 8, left: -12, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke={t.grid} />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: t.axis }} axisLine={false} tickLine={false} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: t.axis }} axisLine={false} tickLine={false} width={40} />
+              <XAxis dataKey="label" tick={axisTick(t)} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={axisTick(t)} axisLine={false} tickLine={false} width={40} />
               <Tooltip {...tooltipStyle(t)} formatter={(v) => [`${v} postings`, 'Posted']} />
-              <Bar dataKey="count" fill={t.bar} radius={[6, 6, 0, 0]} barSize={36} animationDuration={600} />
+              <Bar dataKey="count" fill={t.series} radius={[6, 6, 0, 0]} barSize={36} animationDuration={600}>
+                <LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: t.axis, fontVariantNumeric: 'tabular-nums' }} />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>

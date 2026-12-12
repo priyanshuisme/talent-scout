@@ -4,29 +4,29 @@ import { Loader2 } from 'lucide-react'
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm disabled:bg-brand-400',
-  secondary:
-    'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
-  ghost: 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
-  danger: 'text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40',
+  primary: 'bg-primary text-on-primary shadow-card hover:bg-primary-hover',
+  secondary: 'border border-border bg-surface text-text shadow-card hover:border-border-strong hover:bg-surface-muted',
+  ghost: 'text-text-muted hover:bg-primary-soft hover:text-primary-strong',
+  danger: 'text-danger hover:bg-danger-soft',
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
   icon?: ReactNode
   loading?: boolean
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | 'icon'
 }
 
+/** Primary / secondary / ghost / danger buttons with a visible focus ring. */
 export function Button({ variant = 'primary', icon, loading, size = 'md', className = '', children, disabled, ...rest }: ButtonProps) {
-  const sizing = size === 'sm' ? 'h-8 px-3 text-xs' : 'h-10 px-4 text-sm'
+  const sizing = { sm: 'h-8 gap-1.5 px-3 text-xs', md: 'h-10 gap-2 px-4 text-sm', icon: 'size-9' }[size]
   return (
     <button
       {...rest}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${sizing} ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-input font-medium transition duration-150 ease-out-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4 ${sizing} ${VARIANTS[variant]} ${className}`}
     >
-      {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : icon}
+      {loading ? <Loader2 className="animate-spin" aria-hidden /> : icon}
       {children}
     </button>
   )

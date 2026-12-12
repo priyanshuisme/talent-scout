@@ -44,12 +44,17 @@ export function GraphStepper({ progress, status }: { progress: Progress; status:
         return (
           <li key={node} className="relative">
             {i < main.length - 1 && (
-              <span className="absolute left-[calc(50%+22px)] right-[calc(-50%+22px)] top-5 hidden h-px bg-slate-200 xl:block dark:bg-slate-700" aria-hidden />
+              <span
+                className={`absolute left-[calc(50%+22px)] right-[calc(-50%+22px)] top-5 hidden h-0.5 rounded-full transition-colors duration-200 xl:block ${
+                  progress.done.has(node) ? 'bg-success-border' : 'bg-border'
+                }`}
+                aria-hidden
+              />
             )}
             <NodeChip node={node} state={nodeState(node, progress, status)} extra={extra} />
             {loop && (
               <div className="mt-2 flex flex-col items-center">
-                <span className="h-3 border-l border-dashed border-slate-300 dark:border-slate-600" aria-hidden />
+                <span className="h-3 border-l border-dashed border-border-strong" aria-hidden />
                 <NodeChip node={loop.node} state={nodeState(loop.node, progress, status)} extra={loop.note} small />
               </div>
             )}
@@ -62,24 +67,27 @@ export function GraphStepper({ progress, status }: { progress: Progress; status:
 
 function NodeChip({ node, state, extra, small }: { node: NodeName; state: NodeState; extra?: string; small?: boolean }) {
   const m = META[node]
+  // active = primary-soft + pulse · done = success tint · paused = warning tint + pulse
   const ring = {
-    pending: 'border-slate-200 bg-white text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-500',
-    skipped: 'border-dashed border-slate-200 bg-transparent text-slate-300 dark:border-slate-800 dark:text-slate-600',
-    done: 'border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-400',
-    active: 'border-brand-400 bg-brand-50 text-brand-600 animate-pulse-ring dark:bg-brand-700/20 dark:text-brand-100',
-    paused: 'border-amber-400 bg-amber-50 text-amber-600 animate-pulse-ring dark:bg-amber-950/50 dark:text-amber-300',
+    pending: 'border-border bg-surface text-text-muted',
+    skipped: 'border-dashed border-border bg-transparent text-text-muted opacity-60',
+    done: 'border-success-border bg-success-soft text-success',
+    active: 'border-primary bg-primary-soft text-primary-strong animate-pulse-ring',
+    paused: 'border-warning bg-warning-soft text-warning animate-pulse-ring-warning',
   }[state]
   const icon =
     state === 'done' ? <Check /> : state === 'active' ? <Loader2 className="animate-spin" /> : state === 'paused' ? <PauseCircle /> : m.icon
   return (
     <div className="flex flex-col items-center text-center" title={m.hint} data-node={node} data-state={state}>
-      <span className={`relative z-10 grid place-items-center rounded-full border-2 transition-colors ${small ? 'size-8 [&_svg]:size-3.5' : 'size-10 [&_svg]:size-4.5'} ${ring}`}>
+      <span className={`relative z-10 grid place-items-center rounded-full border-2 transition-colors duration-200 ${small ? 'size-8 [&_svg]:size-3.5' : 'size-10 [&_svg]:size-4.5'} ${ring}`}>
         {icon}
       </span>
-      <span className={`mt-1.5 font-medium ${small ? 'text-[11px]' : 'text-xs'} ${state === 'pending' || state === 'skipped' ? 'text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200'}`}>
+      <span className={`mt-1.5 font-medium ${small ? 'text-[11px]' : 'text-xs'} ${
+        state === 'pending' || state === 'skipped' ? 'text-text-muted' : state === 'paused' ? 'text-warning' : state === 'active' ? 'text-primary-strong' : 'text-text'
+      }`}>
         {m.label}
       </span>
-      {extra && <span className="text-[10px] text-slate-400 dark:text-slate-500">{extra}</span>}
+      {extra && <span className="text-[11px] text-text-muted tabular-nums">{extra}</span>}
     </div>
   )
 }

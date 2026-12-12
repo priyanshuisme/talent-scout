@@ -33,12 +33,12 @@ export function RunView({ state, onAnswer, onApprove, onCancel }: Props) {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-brand-600 dark:text-brand-400">
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
             <Activity className="size-3.5" /> {STATUS_TEXT[state.status]}
           </p>
-          <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight">{state.request ? requestTitle(state.request) : 'Run'}</h1>
+          <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-text">{state.request ? requestTitle(state.request) : 'Run'}</h1>
         </div>
-        <Button variant="ghost" size="sm" onClick={onCancel} icon={<X className="size-4" />}>
+        <Button variant="ghost" size="sm" onClick={onCancel} icon={<X />}>
           Leave
         </Button>
       </div>
@@ -68,7 +68,7 @@ export function RunView({ state, onAnswer, onApprove, onCancel }: Props) {
 function WaitingNote({ status }: { status: string }) {
   if (!status.startsWith('paused')) return null
   return (
-    <div className="grid h-full min-h-40 place-items-center rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+    <div className="grid h-full min-h-40 place-items-center rounded-card border border-dashed border-border-strong bg-surface-muted p-6 text-center text-sm text-text-muted">
       The brief will build here once you {status === 'paused_clarify' ? 'answer the questions' : 'approve the plan'}.
     </div>
   )

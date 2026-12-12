@@ -1,6 +1,8 @@
 import { History, Moon, Radar, Sun } from 'lucide-react'
 import type { Theme } from '../../hooks/useTheme'
 import type { Budget, Health } from '../../lib/types'
+import { Badge } from '../ui/Badge'
+import { Button } from '../ui/Button'
 
 interface HeaderProps {
   theme: Theme
@@ -16,47 +18,47 @@ interface HeaderProps {
 export function Header({ theme, onToggleTheme, online, health, budget, onHome, onToggleHistory, historyCount }: HeaderProps) {
   const live = health?.live_api && health.jobs_sources.some((s) => s !== 'fixture')
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-950/80">
+    <header className="sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur">
+      {/* subtle brand gradient hairline */}
+      <div className="h-0.5 bg-gradient-brand opacity-70" aria-hidden />
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
-        <button onClick={onHome} className="flex items-center gap-2.5 rounded-lg" aria-label="New brief">
-          <span className="grid size-9 place-items-center rounded-xl bg-brand-600 text-white shadow-sm">
+        <button onClick={onHome} className="flex items-center gap-2.5 rounded-input" aria-label="New brief">
+          <span className="grid size-9 place-items-center rounded-input bg-gradient-brand text-on-primary shadow-card">
             <Radar className="size-5" />
           </span>
           <span className="text-left leading-tight">
-            <span className="block text-sm font-semibold">Talent Market Scout</span>
-            <span className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">Evidence-backed hiring briefs</span>
+            <span className="block text-sm font-semibold text-text">Talent Market Scout</span>
+            <span className="hidden text-xs text-text-muted sm:block">Evidence-backed hiring briefs</span>
           </span>
         </button>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <StatusPill online={online} live={!!live} />
           {budget && live && (
             <span
-              className="hidden rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600 md:inline dark:bg-slate-800 dark:text-slate-300"
+              className="hidden md:inline"
               title={`Live jobs-API calls used today (UTC): ${Object.entries(budget.by_scope).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`}
             >
-              API budget {budget.calls}/{budget.cap}
+              <Badge tone="neutral">
+                <span className="tabular-nums">API budget {budget.calls}/{budget.cap}</span>
+              </Badge>
             </span>
           )}
-          <button
-            onClick={onToggleHistory}
-            className="relative grid size-9 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-            aria-label="Past runs"
-          >
-            <History className="size-5" />
+          <span className="relative">
+            <Button variant="ghost" size="icon" onClick={onToggleHistory} aria-label="Past runs" icon={<History className="!size-5" />} />
             {historyCount > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-brand-600 text-[10px] font-semibold text-white">
+              <span className="pointer-events-none absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-primary text-[10px] font-semibold text-on-primary tabular-nums">
                 {historyCount}
               </span>
             )}
-          </button>
-          <button
+          </span>
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onToggleTheme}
-            className="grid size-9 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}
-          </button>
+            icon={theme === 'dark' ? <Sun className="!size-5" /> : <Moon className="!size-5" />}
+          />
         </div>
       </div>
     </header>
@@ -65,15 +67,6 @@ export function Header({ theme, onToggleTheme, online, health, budget, onHome, o
 
 function StatusPill({ online, live }: { online: boolean | null; live: boolean }) {
   if (online === null) return null
-  const [dot, text] = !online
-    ? ['bg-rose-500', 'API offline']
-    : live
-      ? ['bg-emerald-500', 'Live data']
-      : ['bg-amber-500', 'Offline fixtures']
-  return (
-    <span className="flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-      <span className={`size-1.5 rounded-full ${dot}`} />
-      {text}
-    </span>
-  )
+  if (!online) return <Badge tone="danger" dot>API offline</Badge>
+  return live ? <Badge tone="success" dot>Live data</Badge> : <Badge tone="warning" dot>Offline fixtures</Badge>
 }

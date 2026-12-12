@@ -22,4 +22,16 @@ npm run build && npm run lint
 | `src/components/brief` | KPI cards, charts, insights, recommendations, run notes, export |
 | `src/lib/format.ts` | Money and percentages, with the SAME rules as the backend (`format_money`, `stats.pct`), so dashboard and brief text always agree |
 
+## Design system
+- **Tokens:** `src/index.css`. Raw values are CSS variables in `:root` (light) and `.dark` (dark), mapped to
+  Tailwind utilities by `@theme inline` (Tailwind v4's replacement for `tailwind.config`). The default Tailwind
+  palette is disabled, so only token classes exist: `bg-surface`, `text-text-muted`, `border-border`,
+  `bg-primary-soft`, `text-success`, `bg-warning-soft`, ...
+- **Charts** read the same variables at runtime (`components/brief/chartTheme.ts`), with one series colour per
+  metric. Bars carry direct value labels, so colour is never the only cue.
+- **Primitives:** `components/ui/` (`Card`, `Badge`, `Button`, `Stat`, `Field`, `Modal`, `Alert`, `Skeleton`). Components
+  compose these instead of styling surfaces themselves.
+- **Font:** Inter (`@fontsource/inter`, weights 400-700); KPI numbers use `tabular-nums`.
+- All text/background token pairs meet WCAG AA in both themes (checked with axe-core on every screen).
+
 Deployment: see [../DEPLOY.md](../DEPLOY.md) (`vercel.json` is in this folder).

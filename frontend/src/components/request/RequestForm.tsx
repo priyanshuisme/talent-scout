@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { Button } from '../ui/Button'
+import { Card } from '../ui/Card'
+import { Field, fieldClass } from '../ui/Field'
 import type { StartRunBody, WorkMode } from '../../lib/types'
 
 const EXAMPLES: { label: string; role: string; location: string; hint: string }[] = [
@@ -15,8 +17,7 @@ interface RequestFormProps {
   disabled?: boolean
 }
 
-const inputCls =
-  'h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm shadow-sm placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15 dark:border-slate-700 dark:bg-slate-900 dark:placeholder:text-slate-500'
+const inputCls = fieldClass
 
 export function RequestForm({ onSubmit, disabled }: RequestFormProps) {
   const [role, setRole] = useState('')
@@ -40,16 +41,17 @@ export function RequestForm({ onSubmit, disabled }: RequestFormProps) {
   return (
     <div className="mx-auto max-w-3xl animate-fade-in">
       <div className="mb-8 text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700 dark:bg-brand-700/20 dark:text-brand-100">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-primary-strong shadow-card">
           <Sparkles className="size-3.5" /> LangGraph agent · human-in-the-loop
         </span>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Who are you hiring?</h1>
-        <p className="mx-auto mt-3 max-w-xl text-slate-600 dark:text-slate-400">
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-text sm:text-4xl">Who are you hiring?</h1>
+        <p className="mx-auto mt-3 max-w-xl text-base text-text-muted">
           Get open-role counts, pay bands, in-demand skills and a hiring outlook, all computed from real job postings.
         </p>
       </div>
 
-      <form onSubmit={submit} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+      <Card as="div" padding="lg">
+      <form onSubmit={submit}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Role" required>
             <input className={inputCls} value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Data Analyst" autoFocus required />
@@ -89,7 +91,7 @@ export function RequestForm({ onSubmit, disabled }: RequestFormProps) {
 
         <div className="mt-5 flex flex-col-reverse items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-slate-500 dark:text-slate-400">Try:</span>
+            <span className="text-xs text-text-muted">Try:</span>
             {EXAMPLES.map((ex) => (
               <button
                 key={ex.label}
@@ -99,7 +101,7 @@ export function RequestForm({ onSubmit, disabled }: RequestFormProps) {
                   setRole(ex.role)
                   setLocation(ex.location)
                 }}
-                className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-700 transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-brand-700/20 dark:hover:text-brand-100"
+                className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-text transition duration-150 hover:border-primary hover:bg-primary-soft hover:text-primary-strong"
               >
                 {ex.label}
               </button>
@@ -110,19 +112,7 @@ export function RequestForm({ onSubmit, disabled }: RequestFormProps) {
           </Button>
         </div>
       </form>
+      </Card>
     </div>
-  )
-}
-
-function Field({ label, optional, required, children }: { label: string; optional?: boolean; required?: boolean; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-        {label}
-        {required && <span className="text-rose-500">*</span>}
-        {optional && <span className="text-xs font-normal text-slate-400">optional</span>}
-      </span>
-      {children}
-    </label>
   )
 }

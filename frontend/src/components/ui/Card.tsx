@@ -1,29 +1,39 @@
-import type { ReactNode } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
 
-interface CardProps {
+interface CardProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
   title?: ReactNode
   subtitle?: ReactNode
   action?: ReactNode
-  className?: string
-  children: ReactNode
+  /** Gentle hover lift for clickable / scannable cards. */
+  interactive?: boolean
+  /** Semantic emphasis ring, e.g. the paused plan card. */
+  tone?: 'default' | 'warning'
+  padding?: 'md' | 'lg'
+  as?: 'section' | 'article' | 'div'
 }
 
-/** Surface used by every dashboard panel. */
-export function Card({ title, subtitle, action, className = '', children }: CardProps) {
+/** The one surface style: white card, subtle border, soft layered shadow, 12px radius. */
+export function Card({
+  title, subtitle, action, interactive, tone = 'default', padding = 'lg', as: Tag = 'section', className = '', children, ...rest
+}: CardProps) {
+  const toneCls = tone === 'warning' ? 'border-warning-border ring-4 ring-warning-soft' : 'border-border'
   return (
-    <section
-      className={`animate-fade-in rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 ${className}`}
+    <Tag
+      {...rest}
+      className={`animate-fade-in rounded-card border bg-surface shadow-card transition duration-200 ease-out-soft ${toneCls} ${
+        interactive ? 'hover:-translate-y-0.5 hover:shadow-raised' : ''
+      } ${padding === 'lg' ? 'p-5 sm:p-6' : 'p-4'} ${className}`}
     >
       {(title || action) && (
         <header className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            {title && <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h3>}
-            {subtitle && <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}
+          <div className="min-w-0">
+            {title && <h3 className="text-sm font-semibold text-text">{title}</h3>}
+            {subtitle && <p className="mt-0.5 text-xs text-text-muted">{subtitle}</p>}
           </div>
           {action}
         </header>
       )}
       {children}
-    </section>
+    </Tag>
   )
 }

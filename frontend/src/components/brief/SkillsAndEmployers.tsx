@@ -10,9 +10,9 @@ export function SkillsChart({ stats, dark }: { stats?: MarketStats; dark: boolea
     <Card title="Most requested skills" subtitle={stats ? `Share of ${stats.n_relevant} postings · counted once per posting, variants merged` : undefined}>
       {skills.length ? (
         <>
-          <RankedBars items={skills} total={stats!.n_relevant} dark={dark} />
+          <RankedBars items={skills} total={stats!.n_relevant} dark={dark} metric="skills" />
           {stats!.n_postings_with_skills < stats!.n_relevant && (
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-2 text-xs text-text-muted">
               Only {stats!.n_postings_with_skills} of {stats!.n_relevant} postings mention any skill: job boards return short
               snippets, so these shares are lower bounds.
             </p>
@@ -30,7 +30,7 @@ export function EmployersChart({ stats, dark }: { stats?: MarketStats; dark: boo
   return (
     <Card title="Top hiring employers"
       subtitle={stats ? `${stats.distinct_employers} employers · top 5 hold ${pctOf(stats.top5_employer_count, stats.n_with_company)} of postings` : undefined}>
-      {employers.length ? <RankedBars items={employers} total={stats!.n_relevant} dark={dark} /> : <EmptyChart message="No employer names in the postings." />}
+      {employers.length ? <RankedBars items={employers} total={stats!.n_relevant} dark={dark} metric="employers" /> : <EmptyChart message="No employer names in the postings." />}
     </Card>
   )
 }

@@ -4,6 +4,8 @@ import { RequestForm } from './components/request/RequestForm'
 import { RunView } from './components/run/RunView'
 import { ErrorState } from './components/states/ErrorState'
 import { HistoryPanel } from './components/history/HistoryPanel'
+import { Alert } from './components/ui/Alert'
+import { CloudOff } from 'lucide-react'
 import { useTheme } from './hooks/useTheme'
 import { useHistory } from './hooks/useHistory'
 import { useRun } from './hooks/useRun'
@@ -41,8 +43,10 @@ export default function App() {
         {state.status === 'idle' && (
           <>
             {backend.online === false && (
-              <div className="mx-auto mb-6 max-w-3xl rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
-                The API is offline. Start the backend, then try again.
+              <div className="mx-auto mb-6 max-w-3xl">
+                <Alert tone="danger" icon={<CloudOff />} title="The API is offline">
+                  Start the backend, then try again.
+                </Alert>
               </div>
             )}
             <RequestForm onSubmit={(body) => void start(body)} disabled={backend.online === false} />

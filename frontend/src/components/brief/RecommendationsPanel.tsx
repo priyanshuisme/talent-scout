@@ -13,21 +13,21 @@ export function RecommendationsPanel({ rec }: { rec: Recommendations }) {
           {rec.salary_band ? (
             <>
               <span className="font-semibold">{rec.salary_band}</span>
-              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{rec.salary_band_basis}</span>
+              <span className="mt-0.5 block text-xs text-text-muted">{rec.salary_band_basis}</span>
             </>
           ) : (
-            <span className="text-slate-500">Not enough pay data to recommend a band</span>
+            <span className="text-text-muted">Not enough pay data to recommend a band</span>
           )}
         </Row>
         <Row icon={<Tags />} label="Lead the description with">
           {rec.top_skills.length ? (
             <div className="mt-1 flex flex-wrap gap-1.5">
               {rec.top_skills.map((s) => (
-                <span key={s} className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium dark:bg-slate-800">{s}</span>
+                <span key={s} className="rounded-input border border-border bg-surface-muted px-2 py-1 text-xs font-medium text-text">{s}</span>
               ))}
             </div>
           ) : (
-            <span className="text-slate-500">No clear skill signal in the postings</span>
+            <span className="text-text-muted">No clear skill signal in the postings</span>
           )}
         </Row>
       </dl>
@@ -35,14 +35,18 @@ export function RecommendationsPanel({ rec }: { rec: Recommendations }) {
   )
 }
 
+/** One dt/dd pair. The wrapping div is a direct child of the <dl> (valid HTML); the icon is
+ * placed with a grid and lives inside <dt> so no element sits between dl > div and dt/dd. */
 function Row({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-3">
-      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-700/20 dark:text-brand-100 [&_svg]:size-4">{icon}</span>
-      <div className="min-w-0">
-        <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
-        <dd className="mt-0.5">{children}</dd>
-      </div>
+    <div className="grid grid-cols-[2rem_1fr] gap-x-3">
+      <dt className="contents">
+        <span className="row-span-2 mt-0.5 grid size-8 place-items-center rounded-input bg-primary-soft text-primary-strong [&_svg]:size-4" aria-hidden>
+          {icon}
+        </span>
+        <span className="text-xs text-text-muted">{label}</span>
+      </dt>
+      <dd className="col-start-2 mt-0.5 min-w-0 text-text">{children}</dd>
     </div>
   )
 }

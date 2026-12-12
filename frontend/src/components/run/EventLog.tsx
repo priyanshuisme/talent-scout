@@ -6,7 +6,7 @@ import type { RunEvent } from '../../lib/types'
 function describe(ev: RunEvent): { icon: React.ReactNode; title: string; detail?: string } {
   switch (ev.type) {
     case 'status':
-      return { icon: <PlayCircle className="text-brand-500" />, title: ev.status === 'started' ? 'Run started' : `Resumed after ${ev.pause_type === 'clarify' ? 'your answers' : 'plan approval'}` }
+      return { icon: <PlayCircle className="text-primary" />, title: ev.status === 'started' ? 'Run started' : `Resumed after ${ev.pause_type === 'clarify' ? 'your answers' : 'plan approval'}` }
     case 'node': {
       const d = ev.data
       const bits: string[] = []
@@ -15,14 +15,14 @@ function describe(ev: RunEvent): { icon: React.ReactNode; title: string; detail?
       if (ev.node === 'broaden_search') bits.push(`retry ${d.retry}/2`)
       if (ev.node === 'analyse_batch') bits.push(`batch ${Number(d.batch_id) + 1}: ${d.n_postings} postings (${d.method})`)
       if (ev.node === 'merge_analysis' && d.outlook) bits.push(`outlook: ${d.outlook}`)
-      return { icon: <CheckCircle2 className="text-emerald-500" />, title: ev.label, detail: bits.join(' · ') || undefined }
+      return { icon: <CheckCircle2 className="text-success" />, title: ev.label, detail: bits.join(' · ') || undefined }
     }
     case 'pause':
-      return { icon: <PauseCircle className="text-amber-500" />, title: ev.pause.type === 'clarify' ? 'Waiting for your answers' : 'Waiting for plan approval' }
+      return { icon: <PauseCircle className="text-warning" />, title: ev.pause.type === 'clarify' ? 'Waiting for your answers' : 'Waiting for plan approval' }
     case 'done':
-      return { icon: <CheckCircle2 className="text-brand-500" />, title: 'Brief ready', detail: ev.outlook ? `Outlook: ${ev.outlook.label}` : undefined }
+      return { icon: <CheckCircle2 className="text-primary" />, title: 'Brief ready', detail: ev.outlook ? `Outlook: ${ev.outlook.label}` : undefined }
     case 'error':
-      return { icon: <AlertTriangle className="text-rose-500" />, title: 'Run failed', detail: ev.message }
+      return { icon: <AlertTriangle className="text-danger" />, title: 'Run failed', detail: ev.message }
     default:
       return { icon: <Circle />, title: 'Event' }
   }
@@ -36,9 +36,13 @@ export function EventLog({ events }: { events: RunEvent[] }) {
     // must return nothing or a cleanup function.
     endRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [events.length])
-  if (!events.length) return <p className="py-6 text-center text-sm text-slate-400">Connecting to the agent…</p>
+  if (!events.length) return <p className="py-6 text-center text-sm text-text-muted">Connecting to the agent…</p>
   return (
-    <ol className="max-h-72 space-y-2.5 overflow-y-auto pr-1 text-sm">
+    <ol
+      className="max-h-72 space-y-2.5 overflow-y-auto rounded-input pr-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      tabIndex={0}
+      aria-label="Agent events"
+    >
       {events.map((ev) => {
         const { icon, title, detail } = describe(ev)
         return (
@@ -46,10 +50,10 @@ export function EventLog({ events }: { events: RunEvent[] }) {
             <span className="mt-0.5 [&_svg]:size-4">{icon}</span>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-medium text-slate-800 dark:text-slate-200">{title}</span>
-                <time className="shrink-0 font-mono text-[11px] text-slate-400">{clockTime(ev.ts)}</time>
+                <span className="font-medium text-text">{title}</span>
+                <time className="shrink-0 font-mono text-[11px] text-text-muted tabular-nums">{clockTime(ev.ts)}</time>
               </div>
-              {detail && <p className="break-words text-xs text-slate-500 dark:text-slate-400">{detail}</p>}
+              {detail && <p className="break-words text-xs text-text-muted">{detail}</p>}
             </div>
           </li>
         )
