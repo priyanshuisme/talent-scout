@@ -12,6 +12,7 @@ retries and fallback live in tools/gateway.py.
 from __future__ import annotations
 
 import hashlib
+import html
 import os
 import re
 from datetime import datetime
@@ -70,6 +71,16 @@ def parse_jooble_datetime(value: str | None) -> datetime | None:
             return None
 
 
+def clean_text(value: str | None) -> str:
+    """Real Jooble text contains HTML tags, entities (sometimes without the ';', e.g.
+    'Data Engineer&nbsp'), CR/LF runs and a leading '...'. Normalise to plain text."""
+    text = re.sub(r"<[^>]+>", " ", value or "")
+    text = re.sub(r"&nbsp(?!;)", " ", text)
+    text = html.unescape(text).replace("\xa0", " ")
+    text = re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"^(\.\.\.|…)\s*", "", text)
+
+
 def _stable_id(job: dict[str, Any]) -> str:
     """Deterministic fallback id when Jooble omits `id` (built-in hash() is salted per process)."""
     basis = "|".join(str(job.get(k) or "") for k in ("title", "company", "location", "link"))
@@ -82,10 +93,10 @@ def jooble_job_to_posting(job: dict[str, Any], country: str | None, source: str 
     parsed = parse_salary(raw_salary, default_currency=currency_for_country(country))
     return Posting(
         id=f"{source}:{job.get('id') or _stable_id(job)}",
-        title=(job.get("title") or "").strip() or "Untitled",
-        company=(job.get("company") or "").strip() or None,
-        location=(job.get("location") or "").strip() or None,
-        snippet=re.sub(r"<[^>]+>", "", job.get("snippet") or "").strip(),
+        title=clean_text(job.get("title")) or "Untitled",
+        company=clean_text(job.get("company")) or None,
+        location=clean_text(job.get("location")) or None,
+        snippet=clean_text(job.get("snippet")),
         raw_salary_text=raw_salary,
         salary_min=parsed.min if parsed else None,
         salary_max=parsed.max if parsed else None,

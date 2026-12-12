@@ -135,3 +135,38 @@ def test_registry_and_template_plugin():
     names = [p.name for p in get_provider_chain(["jooble", "typo", "fixture"])]
     assert names == ["jooble", "fixture"]
     assert [p.name for p in get_provider_chain([])] == ["fixture"]
+
+
+def test_recorded_live_jooble_response_parses(tmp_path):
+    """The one real Jooble response we recorded: shape, cleaning, salaries, mixed timezones."""
+    import json
+    import shutil
+
+    from app.config import get_settings
+    from app.stats import dedupe, filter_relevant, recency_stats, salary_stats
+    from app.tools.providers.jooble import clean_text, parse_jooble_response
+
+    src = get_settings().fixtures_dir / "live_jooble_data_analyst_bangalore.json"
+    data = json.loads(src.read_text())
+    res = parse_jooble_response(data, "IN", 1)
+    assert res.total_count > 1000 and len(res.postings) == 100
+    assert not any("&nbsp" in p.title or "&nbsp" in p.snippet or "<b>" in p.snippet for p in res.postings)
+    assert all(p.posted_at is not None for p in res.postings)
+    disclosed = [p for p in res.postings if p.salary_min is not None]
+    assert disclosed and all(p.period == "year" for p in disclosed)
+    unique, removed = dedupe(res.postings)
+    assert removed > 0  # the same ad syndicated by several boards
+    rel = filter_relevant(unique, ["Data Analyst"])
+    assert len(rel) > 50 and recency_stats(rel).n_with_date == len(rel)  # aware + naive dates mixed safely
+    assert salary_stats(rel, "INR").median is not None
+    # Replayable offline through the fixture provider (recorded file alone in a folder)
+    shutil.copy(src, tmp_path / src.name)
+    replay = FixtureProvider(tmp_path).search(SearchQuery(keywords="Data Analyst", location="Bangalore"))
+    assert len(replay.postings) >= 95 and replay.postings[0].posted_at is not None  # replay keeps keyword matches only
+    assert clean_text("&nbsp;...Data <b>Analyst/</b> Data Engineer&nbsp \r\n x") == "Data Analyst/ Data Engineer x"
+
+
+def test_title_tokens_split_on_slash():
+    from app.stats import title_tokens
+
+    assert {"data", "analyst", "expert"} <= title_tokens("Data Expert/Data Analyst")

@@ -40,8 +40,9 @@ def norm_text(s: str | None) -> str:
 
 
 def title_tokens(title: str | None) -> set[str]:
-    """Meaningful words of a title (seniority words removed)."""
-    return {t for t in norm_text(title).split() if t not in _SENIORITY}
+    """Meaningful words of a title (seniority words removed). '/' separates words, so
+    'Data Expert/Data Analyst' contains both 'data' and 'analyst'."""
+    return {t for t in norm_text((title or "").replace("/", " ")).split() if t not in _SENIORITY}
 
 
 CITY_ALIASES = {"bengaluru": "bangalore", "gurugram": "gurgaon", "bombay": "mumbai", "new delhi": "delhi", "nyc": "new york"}
