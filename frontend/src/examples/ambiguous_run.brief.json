@@ -1,0 +1,375 @@
+{
+  "role": "Software Engineer",
+  "location": "Austin, TX",
+  "generated_at": "2026-12-12T13:34:04.341983Z",
+  "summary": "The talent market for Software Engineer in Austin, TX features 258 relevant postings with strong recent activity. Median advertised pay sits at $169k per year, and hiring competition looks intense given the 113 distinct employers active in this space.",
+  "insights": [
+    {
+      "text": "There are 258 relevant Software Engineer postings found in Austin, TX, with 235 of 258 dated postings posted in the last 30 days.",
+      "confidence": "High",
+      "n_postings": 258,
+      "topic": "demand"
+    },
+    {
+      "text": "The median advertised pay is $169k per year with a middle 50% range of $147k - $191k, based on 92 postings that state pay.",
+      "confidence": "High",
+      "n_postings": 92,
+      "topic": "compensation"
+    },
+    {
+      "text": "Only 36% of postings, specifically 92 of 258, disclose pay, so offering transparent compensation can help your listings stand out.",
+      "confidence": "High",
+      "n_postings": 258,
+      "topic": "compensation"
+    },
+    {
+      "text": "The most requested skills to target in your requirements include Java at 5%, Agile at 2%, AWS at 2%, C++ at 2%, and Linux at 2% of 258 postings.",
+      "confidence": "Medium",
+      "n_postings": 258,
+      "topic": "skills"
+    },
+    {
+      "text": "Top hiring employers include Apple Inc with 33, Base Power with 13, and Cloudflare, Inc with 10 across 113 employers, with the top 5 employers accounting for 27% of postings.",
+      "confidence": "High",
+      "n_postings": 258,
+      "topic": "employers"
+    },
+    {
+      "text": "The median posting is 3.4 days old and 141 were posted in the last 7 days, indicating you need to move fast on candidates.",
+      "confidence": "High",
+      "n_postings": 258,
+      "topic": "recency"
+    },
+    {
+      "text": "Pay data caveat: 10 hourly or monthly rates were annualised.",
+      "confidence": "High",
+      "n_postings": 92,
+      "topic": "data"
+    }
+  ],
+  "recommendations": {
+    "job_title": "Software Engineer",
+    "salary_band": "$147k - $191k per year",
+    "salary_band_basis": "Middle 50% (25th-75th percentile) of 92 disclosed salaries, annualised, in USD",
+    "top_skills": [
+      "Java",
+      "Agile",
+      "AWS",
+      "C++",
+      "Linux"
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "reason": "The market is competitive due to 258 relevant postings, 113 distinct employers, and 91% posted in the last 30 days, meaning many employers are hiring for the same profile right now."
+  },
+  "run_notes": {
+    "questions_asked": [
+      "What type of engineering role are you hiring for?",
+      "Which city or metro area in Texas would you like to search?"
+    ],
+    "answers_given": [
+      {
+        "round": 1,
+        "question": "What type of engineering role are you hiring for?",
+        "answer": "Software Engineer",
+        "vague": false
+      },
+      {
+        "round": 1,
+        "question": "Which city or metro area in Texas would you like to search?",
+        "answer": "Austin, TX",
+        "vague": false
+      }
+    ],
+    "postings_analysed": 258,
+    "postings_fetched": 513,
+    "duplicates_removed": 41,
+    "assumptions": [
+      "Search plan edited by user: ['Software Engineer', 'Software Developer', 'Full Stack Engineer'] in Austin, TX."
+    ],
+    "warnings": [],
+    "data_sources": {
+      "jooble": 258
+    },
+    "live_api_calls": 0,
+    "broaden_retries": 0,
+    "retries_exhausted": false,
+    "plan_edited_by_user": true,
+    "analysis_batches": 3,
+    "llm_fallbacks": [
+      "write_brief: insight F7 had untraceable numbers; used the computed fact text"
+    ]
+  },
+  "evidence": {
+    "stats": {
+      "n_fetched": 513,
+      "n_duplicates_removed": 41,
+      "n_unique": 472,
+      "n_relevant": 258,
+      "distinct_employers": 113,
+      "top_employers": [
+        [
+          "Apple Inc",
+          33
+        ],
+        [
+          "Base Power",
+          13
+        ],
+        [
+          "Cloudflare, Inc",
+          10
+        ],
+        [
+          "Braze",
+          7
+        ],
+        [
+          "Applied Materials",
+          6
+        ],
+        [
+          "Avride",
+          6
+        ],
+        [
+          "Charles Schwab",
+          6
+        ],
+        [
+          "Neuralink",
+          6
+        ],
+        [
+          "Q2",
+          6
+        ],
+        [
+          "PayPal",
+          5
+        ]
+      ],
+      "top5_employer_share": 0.26953125,
+      "top5_employer_count": 69,
+      "n_with_company": 256,
+      "recency": {
+        "n_with_date": 258,
+        "last_7_days": 141,
+        "last_30_days": 235,
+        "older_than_30_days": 23,
+        "share_last_30_days": 0.9108527131782945,
+        "median_age_days": 3.4,
+        "newest": "2026-12-12T02:11:45.741843Z",
+        "oldest": "2026-10-15T00:00:00Z",
+        "age_buckets": [
+          {
+            "label": "0-7 days",
+            "count": 141
+          },
+          {
+            "label": "8-14 days",
+            "count": 38
+          },
+          {
+            "label": "15-30 days",
+            "count": 56
+          },
+          {
+            "label": "31-60 days",
+            "count": 23
+          },
+          {
+            "label": "60+ days",
+            "count": 0
+          }
+        ]
+      },
+      "salary": {
+        "currency": "USD",
+        "period": "year",
+        "n_postings": 258,
+        "n_disclosed": 92,
+        "disclosure_share": 0.35658914728682173,
+        "median": 169050.0,
+        "p25": 146618.75,
+        "p75": 190600.0,
+        "min": 20400.0,
+        "max": 280800.0,
+        "n_period_inferred": 0,
+        "n_converted": 0,
+        "n_hourly_or_monthly": 10,
+        "n_excluded": 0,
+        "fx_date": "2026-11",
+        "histogram": [
+          {
+            "lo": 0.0,
+            "hi": 50000.0,
+            "count": 2
+          },
+          {
+            "lo": 50000.0,
+            "hi": 100000.0,
+            "count": 3
+          },
+          {
+            "lo": 100000.0,
+            "hi": 150000.0,
+            "count": 19
+          },
+          {
+            "lo": 150000.0,
+            "hi": 200000.0,
+            "count": 47
+          },
+          {
+            "lo": 200000.0,
+            "hi": 250000.0,
+            "count": 16
+          },
+          {
+            "lo": 250000.0,
+            "hi": 300000.0,
+            "count": 5
+          }
+        ]
+      },
+      "top_skills": [
+        [
+          "Java",
+          13
+        ],
+        [
+          "Agile",
+          6
+        ],
+        [
+          "AWS",
+          4
+        ],
+        [
+          "C++",
+          4
+        ],
+        [
+          "Linux",
+          4
+        ],
+        [
+          "Python",
+          4
+        ],
+        [
+          "IOS",
+          3
+        ],
+        [
+          "Kubernetes",
+          3
+        ],
+        [
+          ".NET",
+          2
+        ],
+        [
+          "C",
+          2
+        ],
+        [
+          "CI/CD",
+          2
+        ],
+        [
+          "Go",
+          2
+        ],
+        [
+          "LLM",
+          2
+        ],
+        [
+          "Microservices",
+          2
+        ],
+        [
+          "PostgreSQL",
+          2
+        ]
+      ],
+      "n_postings_with_skills": 52,
+      "sources": {
+        "jooble": 258
+      }
+    },
+    "outlook_signals": [
+      "258 relevant postings",
+      "113 distinct employers",
+      "91% posted in the last 30 days",
+      "many employers hiring for the same profile right now"
+    ],
+    "plan": {
+      "title_variants": [
+        "Software Engineer",
+        "Software Developer",
+        "Full Stack Engineer"
+      ],
+      "location": "Austin, TX",
+      "country": "US",
+      "date_range_days": 60,
+      "target_postings": 200,
+      "pages_per_search": 2,
+      "rationale": "These two titles represent the standard terminology used by employers for this role in the specified market."
+    },
+    "facts": [
+      {
+        "id": "F1",
+        "topic": "demand",
+        "statement": "258 relevant Software Engineer postings were found in Austin, TX (41 duplicates removed); 235 of 258 dated postings were posted in the last 30 days.",
+        "n": 258,
+        "confidence": "High"
+      },
+      {
+        "id": "F2",
+        "topic": "compensation",
+        "statement": "Median advertised pay is $169k per year (middle 50%: $147k - $191k), based on 92 postings that state pay.",
+        "n": 92,
+        "confidence": "High"
+      },
+      {
+        "id": "F3",
+        "topic": "compensation",
+        "statement": "36% of postings (92 of 258) disclose pay.",
+        "n": 258,
+        "confidence": "High"
+      },
+      {
+        "id": "F4",
+        "topic": "skills",
+        "statement": "Most requested skills: Java (5%), Agile (2%), AWS (2%), C++ (2%), Linux (2%) of 258 postings.",
+        "n": 258,
+        "confidence": "Medium"
+      },
+      {
+        "id": "F5",
+        "topic": "employers",
+        "statement": "Top hiring employers: Apple Inc (33), Base Power (13), Cloudflare, Inc (10) across 113 employers; the top 5 employers account for 27% of postings.",
+        "n": 258,
+        "confidence": "High"
+      },
+      {
+        "id": "F6",
+        "topic": "recency",
+        "statement": "The median posting is 3.4 days old; 141 were posted in the last 7 days.",
+        "n": 258,
+        "confidence": "High"
+      },
+      {
+        "id": "F7",
+        "topic": "data",
+        "statement": "Pay data caveat: 10 hourly or monthly rates were annualised.",
+        "n": 92,
+        "confidence": "High"
+      }
+    ]
+  }
+}

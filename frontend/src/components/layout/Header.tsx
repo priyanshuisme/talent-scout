@@ -8,6 +8,7 @@ interface HeaderProps {
   theme: Theme
   onToggleTheme: () => void
   online: boolean | null
+  waking: boolean
   health: Health | null
   budget: Budget | null
   onHome: () => void
@@ -15,7 +16,7 @@ interface HeaderProps {
   historyCount: number
 }
 
-export function Header({ theme, onToggleTheme, online, health, budget, onHome, onToggleHistory, historyCount }: HeaderProps) {
+export function Header({ theme, onToggleTheme, online, waking, health, budget, onHome, onToggleHistory, historyCount }: HeaderProps) {
   const realSource = !!health?.jobs_sources.some((s) => s !== 'fixture')
   const live = !!health?.live_api && realSource
   return (
@@ -34,7 +35,7 @@ export function Header({ theme, onToggleTheme, online, health, budget, onHome, o
         </button>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          <StatusPill online={online} live={live} cachedOnly={realSource && !live} />
+          <StatusPill online={online} waking={waking} live={live} cachedOnly={realSource && !live} />
           {budget && live && (
             <span
               className="hidden md:inline"
@@ -66,8 +67,15 @@ export function Header({ theme, onToggleTheme, online, health, budget, onHome, o
   )
 }
 
-/** Data mode: live job-board calls, real data from the cache only (live calls blocked), or synthetic fixtures. */
-function StatusPill({ online, live, cachedOnly }: { online: boolean | null; live: boolean; cachedOnly: boolean }) {
+/** Server / data mode: waking from sleep, offline, live job-board calls, real data from the cache only
+ * (live calls blocked), or synthetic demo fixtures. */
+function StatusPill({ online, waking, live, cachedOnly }: { online: boolean | null; waking: boolean; live: boolean; cachedOnly: boolean }) {
+  if (waking)
+    return (
+      <span title="The free hosting tier sleeps when idle; the first request takes about 30-60 seconds">
+        <Badge tone="info" dot>Waking server…</Badge>
+      </span>
+    )
   if (online === null) return null
   if (!online) return <Badge tone="danger" dot>API offline</Badge>
   if (live) return <Badge tone="success" dot>Live data</Badge>
@@ -77,5 +85,9 @@ function StatusPill({ online, live, cachedOnly }: { online: boolean | null; live
         <Badge tone="info" dot>Cached data</Badge>
       </span>
     )
-  return <Badge tone="warning" dot>Offline fixtures</Badge>
+  return (
+    <span title="No live jobs provider is configured: briefs use synthetic fixture postings">
+      <Badge tone="warning" dot>Demo data</Badge>
+    </span>
+  )
 }

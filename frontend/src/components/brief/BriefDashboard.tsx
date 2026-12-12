@@ -1,4 +1,4 @@
-import { AlertTriangle, Database, FlaskConical, SearchX } from 'lucide-react'
+import { AlertTriangle, BookOpen, Database, FlaskConical, SearchX } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Card } from '../ui/Card'
 import { Alert } from '../ui/Alert'
@@ -20,12 +20,14 @@ interface Props {
   markdown: string | null
   dark: boolean
   onNew: () => void
+  /** A pre-generated example (from samples/), not a run the user just made. */
+  example?: boolean
 }
 
-export function BriefDashboard({ brief, markdown, dark, onNew }: Props) {
+export function BriefDashboard({ brief, markdown, dark, onNew, example = false }: Props) {
   const stats = brief.evidence.stats
   const notes = brief.run_notes
-  const alerts = buildAlerts(brief)
+  const alerts = buildAlerts(brief, example)
 
   return (
     <div className="space-y-5">
@@ -98,18 +100,36 @@ interface BriefAlert {
   tone: 'warning' | 'info'
 }
 
-/** Turn run notes into prominent banners: thin data, exhausted retries, rate limits, synthetic data. */
-function buildAlerts(brief: MarketBrief): BriefAlert[] {
+const DEMO_DATA_NOTICE = 'Demo data, live API unavailable' // same wording as the backend (models.py)
+
+/** Turn run notes into prominent banners: synthetic data, example, thin data, exhausted retries, rate limits. */
+function buildAlerts(brief: MarketBrief, example: boolean): BriefAlert[] {
   const n = brief.run_notes
   const out: BriefAlert[] = []
+  // Synthetic data must never pass as real postings: this banner comes first.
+  if (n.demo_data || n.data_sources.fixture) {
+    // Backend warning: "Demo data, live API unavailable: every posting is a synthetic fixture, ... (<reason>)."
+    const detail = n.warnings.find((w) => w.startsWith(DEMO_DATA_NOTICE))?.slice(DEMO_DATA_NOTICE.length + 2)
+    out.push({
+      icon: <FlaskConical />,
+      title: DEMO_DATA_NOTICE,
+      body: detail ? detail.charAt(0).toUpperCase() + detail.slice(1) : 'Every number here comes from synthetic fixture postings, not real job ads.',
+      tone: 'warning',
+    })
+  }
+  if (example)
+    out.push({
+      icon: <BookOpen />,
+      title: 'Example result (pre-generated)',
+      body: `A recorded run of the real agent on real Jooble postings, generated ${new Date(brief.generated_at).toLocaleDateString()}. It is not a live search: start a new search for current data.`,
+      tone: 'info',
+    })
   if (n.postings_analysed > 0 && n.postings_analysed < 10)
     out.push({ icon: <AlertTriangle />, title: 'Very few postings', body: `Only ${n.postings_analysed} relevant postings: treat every number as directional (Low confidence).`, tone: 'warning' })
   if (n.retries_exhausted)
     out.push({ icon: <AlertTriangle />, title: 'Search retries exhausted', body: `The search was broadened ${n.broaden_retries} times and still found limited data.`, tone: 'warning' })
-  const limited = n.warnings.filter((w) => /\b429\b|quota|cap reached|rate.?limit|exhausted today|Partial results/i.test(w))
+  const limited = n.warnings.filter((w) => !w.startsWith(DEMO_DATA_NOTICE) && /\b429\b|quota|cap reached|rate.?limit|exhausted today|Partial results|partly unavailable/i.test(w))
   if (limited.length)
     out.push({ icon: <Database />, title: 'Partial data: an API limit or error was hit', body: limited[0], tone: 'warning' })
-  if (n.data_sources.fixture)
-    out.push({ icon: <FlaskConical />, title: 'Synthetic demo data', body: 'These postings come from offline fixtures, not live job boards.', tone: 'info' })
   return out
 }

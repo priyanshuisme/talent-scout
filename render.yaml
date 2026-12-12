@@ -1,38 +1,32 @@
 # Render Blueprint for the FastAPI backend (https://render.com/docs/blueprint-spec).
 # Deploy: Render dashboard -> New -> Blueprint -> pick this repo. Secrets marked `sync: false`
-# are prompted for on first deploy (never commit them).
+# are prompted for on first deploy and live only in Render's environment (never in git).
+#
+# FREE plan, no disk, on purpose. Consequences (all handled, see DEPLOY.md):
+# - The instance sleeps after ~15 min idle; the first request takes ~30-60 s (the UI shows "Waking the server").
+# - The filesystem is ephemeral: in-memory runs, the response cache and the local budget counter are lost
+#   on every restart. A run paused at that moment cannot be resumed (the UI says "Session expired").
+# - Jooble's own 429 (100 calls/day per country key) is the real limit; the local counter is best-effort.
 services:
   - type: web
     name: talent-scout-api
     runtime: python
     rootDir: backend
-    # Persistent disks need a paid instance. With a disk, SqliteSaver keeps paused runs across
-    # restarts/deploys, and the API budget counter + response cache survive too.
-    plan: starter
+    plan: free # must be explicit: an omitted plan defaults to a paid instance
     region: oregon
     buildCommand: pip install -r requirements.txt
     # ONE worker on purpose: SSE event history and running graph legs live in this process.
     startCommand: uvicorn app.api:app --host 0.0.0.0 --port $PORT --workers 1 --timeout-keep-alive 75
     healthCheckPath: /health
-    disk:
-      name: talent-scout-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.4
-      # ---- persistence: SqliteSaver (checkpoints) + SqliteStore (preferences) on the disk
+      # ---- persistence: nothing survives a restart on the free plan, so keep it in memory
       - key: CHECKPOINTER
-        value: sqlite
-      - key: SQLITE_PATH
-        value: /var/data/checkpoints.sqlite
+        value: memory
       - key: STORE
-        value: sqlite
-      - key: STORE_SQLITE_PATH
-        value: /var/data/store.sqlite
-      - key: CACHE_DIR
-        value: /var/data/cache
-      # ---- LLMs
+        value: memory
+      # ---- LLMs (keys only in Render's environment)
       - key: GOOGLE_API_KEY
         sync: false
       - key: GEMINI_MODEL
@@ -41,14 +35,16 @@ services:
         sync: false
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
-      # ---- jobs data. Live calls are OFF by default: a public URL must not burn the Jooble quota.
-      # Flip ALLOW_LIVE_API to 1 in the dashboard for a live demo (DAILY_API_CAP still applies).
+      # ---- jobs data: LIVE in production. Fixtures are only a last-resort fallback, and a brief built
+      # from them is labelled "Demo data, live API unavailable" (synthetic postings are never mixed with real ones).
       - key: JOBS_SOURCES
         value: jooble,fixture
       - key: ALLOW_LIVE_API
-        value: "0"
+        value: "1"
+      # Best-effort guards (reset on restart). These keys are shared with local development:
+      # every call here uses the same 100/day/country Jooble quota.
       - key: DAILY_API_CAP
-        value: "40"
+        value: "60"
       - key: RUN_LIVE_CALL_CAP
         value: "8"
       - key: JOOBLE_KEY_US

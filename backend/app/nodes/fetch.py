@@ -10,13 +10,28 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage, To
 
 from app.config import get_settings
 from app.llm import tool_call_round
-from app.models import SearchPlan
+from app.models import DEMO_DATA_NOTICE, SearchPlan
 from app.prompts import FETCH_SYSTEM, FETCH_USER
 from app.state import ScoutState
 from app.stats import dedupe, filter_relevant
 from app.tools.gateway import JobsGateway
 from app.tools.jobs_tool import make_search_jobs_tool
 from app.tools.providers.base import Posting
+
+
+FIXTURE_SOURCE = "fixture"  # Posting.source of synthetic fixture postings
+
+
+def live_unavailable_reasons(events: list[str]) -> str:
+    """Why the real provider was not used, from the gateway's event trail
+    (e.g. 'jooble: Jooble daily limit reached for IN -> trying next source')."""
+    reasons = []
+    for e in events:
+        name, _, rest = e.partition(": ")
+        if name != FIXTURE_SOURCE and rest.endswith("-> trying next source"):
+            reasons.append(rest.removesuffix("-> trying next source").strip())
+    unique = list(dict.fromkeys(reasons))
+    return "; ".join(unique[:2]) if unique else "no live jobs provider configured"
 
 
 def _within_range(p: Posting, days: int, now: datetime) -> bool:
@@ -125,8 +140,16 @@ def fetch_postings(state: ScoutState) -> dict[str, Any]:
             if raw["id"] not in seen_ids:
                 seen_ids.add(raw["id"])
                 new.append(Posting.model_validate(raw))
+    # Never mix synthetic and real data: if the live provider failed for only SOME searches,
+    # the fixture fallback filled the gaps with synthetic postings. Mixing them would make the
+    # real numbers wrong too, so whenever any real posting exists the fixture ones are dropped.
+    combined = existing + new
+    n_synthetic = sum(1 for p in combined if p.source == FIXTURE_SOURCE)
+    mixed = 0 < n_synthetic < len(combined)
+    if mixed:
+        combined = [p for p in combined if p.source != FIXTURE_SOURCE]
     # True duplicates: different ids, same title + company + location (syndicated ads).
-    unique, removed = dedupe(existing + new)
+    unique, removed = dedupe(combined)
 
     variants = list(dict.fromkeys((state.get("original_variants") or []) + plan.title_variants))
     now = datetime.now(timezone.utc)
@@ -143,8 +166,14 @@ def fetch_postings(state: ScoutState) -> dict[str, Any]:
         )
     degraded = [e for out in ex.done.values() if out["degraded"] for e in out["events"][-1:]]
     warnings.extend(f"Partial results: {e}" for e in degraded)
-    if any(p.source == "fixture" for p in new):
-        warnings.append("Some or all postings come from offline synthetic fixtures, not live job boards.")
+    why = live_unavailable_reasons(ex.events)
+    if mixed:
+        warnings.append(
+            f"Live API partly unavailable ({why}): {n_synthetic} synthetic fixture postings were dropped "
+            "so they are not mixed with real postings; the brief uses real postings only."
+        )
+    elif unique and all(p.source == FIXTURE_SOURCE for p in unique):
+        warnings.append(f"{DEMO_DATA_NOTICE}: every posting is a synthetic fixture, not a real job ad ({why}).")
 
     return {
         "postings": [p.model_dump(mode="json") for p in unique],

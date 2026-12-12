@@ -16,6 +16,10 @@ from app.config import get_settings
 OutlookLabel = Literal["Favourable", "Competitive", "Hard to fill"]
 ConfidenceLabel = Literal["High", "Medium", "Low"]
 
+# Exact wording shown in the brief, its run notes and the UI whenever synthetic fixture data is used,
+# so demo data can never pass as real postings.
+DEMO_DATA_NOTICE = "Demo data, live API unavailable"
+
 
 # ------------------------------------------------------------------ input
 class HiringRequest(BaseModel):
@@ -150,6 +154,9 @@ class RunNotes(BaseModel):
     assumptions: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     data_sources: dict[str, int] = Field(default_factory=dict)
+    demo_data: bool = Field(
+        default=False, description="True if the analysed postings are synthetic fixtures (live API unavailable)"
+    )
     live_api_calls: int = 0
     broaden_retries: int = 0
     retries_exhausted: bool = False

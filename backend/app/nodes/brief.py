@@ -181,6 +181,7 @@ def write_brief(state: ScoutState) -> dict[str, Any]:
         assumptions=list(dict.fromkeys(state.get("assumptions", []))),
         warnings=list(dict.fromkeys(state.get("warnings", []))),
         data_sources=st.sources,
+        demo_data=bool(st.sources.get("fixture")),
         live_api_calls=state.get("live_calls_used", 0),
         broaden_retries=state.get("broaden_retries", 0),
         retries_exhausted=state.get("retries_exhausted", False),

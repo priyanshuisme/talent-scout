@@ -15,7 +15,7 @@ import type { MarketBrief, NodeName, Pause, RunEvent, RunSnapshot, StartRunBody 
 export type RunStatus = 'idle' | 'running' | 'paused_clarify' | 'paused_plan' | 'done' | 'error'
 
 export interface RunError {
-  kind: ApiErrorKind | 'run_failed'
+  kind: ApiErrorKind | 'run_failed' | 'expired' // expired = the server no longer has this run (restart / sleep)
   message: string
 }
 

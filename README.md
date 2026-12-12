@@ -68,7 +68,7 @@ Every state field, node and edge is explained in [backend/ARCHITECTURE.md](backe
 cd backend
 uv venv --python 3.12 .venv && uv pip install -r requirements.txt   # or: python -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp .env.example .env            # add your keys (see below)
-.venv/bin/python -m pytest      # 118 tests, network blocked, ~1 s
+.venv/bin/python -m pytest      # 121 tests, network blocked, ~1 s
 
 # Frontend
 cd ../frontend
@@ -113,7 +113,11 @@ Frontend: `VITE_API_URL` (`frontend/.env.example`). The full list is in [backend
 
 ## Deployment
 
-Backend on Render (`render.yaml`, SqliteSaver on a persistent disk), frontend on Vercel (`frontend/vercel.json`).
+Free tiers only: the backend runs on the Render free plan (`render.yaml`, no disk) with **live Jooble data**, and the
+frontend on Vercel (`frontend/vercel.json`). Fixtures are only a last-resort fallback, and a brief built from them
+is labelled **"Demo data, live API unavailable"**; synthetic and real postings are never mixed. The UI shows
+"Waking server…" during cold starts and "Session expired, start again" if a restart lost a paused run. The two
+`samples/` briefs are served as pre-generated example results.
 Step-by-step instructions: [DEPLOY.md](DEPLOY.md). **Deployed link:** _<add after deploying>_
 
 ## Known limitations
@@ -126,7 +130,10 @@ Step-by-step instructions: [DEPLOY.md](DEPLOY.md). **Deployed link:** _<add afte
   inferred from the amount (flagged), and other currencies are converted at a static FX table.
 - **Title-based relevance.** A posting counts if its title contains every word of a plan variant. This is
   transparent, but it misses creative titles.
-- **Jooble limits.** 100 calls/day per country key; a location with no key falls back to fixtures, which is flagged.
+- **Jooble limits.** 100 calls/day per country key, shared by local development and the deployed app. When Jooble is
+  unavailable (no key, daily 429), the fixture fallback is used and the brief is labelled demo data.
+- **Free hosting.** The Render free instance sleeps when idle (30-60 s cold start) and forgets in-memory runs on
+  restart, so a run paused at that moment must be started again.
 - **Single-process API.** SSE history and running graph legs live in one process; scaling out needs a
   Postgres checkpointer and a shared event store.
 - **Free LLM tiers rate-limit.** Retries, model fallback and heuristics keep runs alive, and every fallback is

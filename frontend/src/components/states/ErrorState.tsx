@@ -1,10 +1,10 @@
-import { CloudOff, Gauge, RefreshCw, ServerCrash, SearchX } from 'lucide-react'
+import { CloudOff, Gauge, History, RefreshCw, ServerCrash } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { EmptyState } from './EmptyState'
 import { API_URL } from '../../lib/api'
 import type { RunError } from '../../lib/runMachine'
 
-/** Maps a failure to a helpful message: API down, rate limited, unknown run, or a run error. */
+/** Maps a failure to a helpful message: API down, rate limited, expired session, or a run error. */
 export function ErrorState({ error, onRetry, onReset }: { error: RunError; onRetry?: () => void; onReset: () => void }) {
   const rateLimited = error.kind === 'rate_limited' || /\b429\b|rate.?limit|quota|cap reached|exhausted/i.test(error.message)
   const actions = (
@@ -32,10 +32,26 @@ export function ErrorState({ error, onRetry, onReset }: { error: RunError; onRet
         <p className="mt-2 text-xs">{error.message}</p>
       </EmptyState>
     )
-  if (error.kind === 'not_found')
+  if (error.kind === 'expired')
     return (
-      <EmptyState icon={<SearchX />} tone="info" title="Run not found" action={actions}>
-        <p>The server no longer has this run (it may have restarted). Finished runs stay available from history.</p>
+      <EmptyState
+        icon={<History />}
+        tone="info"
+        title="Session expired, start again"
+        action={
+          <>
+            {onRetry && (
+              <Button onClick={onRetry} icon={<RefreshCw />}>
+                Start again
+              </Button>
+            )}
+            <Button variant={onRetry ? 'secondary' : 'primary'} onClick={onReset}>
+              New brief
+            </Button>
+          </>
+        }
+      >
+        <p>The server restarted (the free hosting tier sleeps when idle), so this search was lost. Finished briefs stay available from history.</p>
       </EmptyState>
     )
   return (

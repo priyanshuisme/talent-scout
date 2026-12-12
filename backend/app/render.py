@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.models import MarketBrief
+from app.models import DEMO_DATA_NOTICE, MarketBrief
 
 OUTLOOK_ICON = {"Favourable": "🟢", "Competitive": "🟠", "Hard to fill": "🔴"}
 
@@ -20,6 +20,14 @@ def to_markdown(brief: MarketBrief) -> str:
         f"# Talent market brief: {brief.role}, {brief.location}",
         f"_Generated {brief.generated_at:%Y-%m-%d %H:%M} UTC from {n.postings_analysed} relevant postings._",
         "",
+    ]
+    if n.demo_data:
+        lines += [
+            f"> ⚠️ **{DEMO_DATA_NOTICE}.** Every number in this brief comes from synthetic fixture postings, "
+            "not real job ads. Use it only to see how the agent works.",
+            "",
+        ]
+    lines += [
         "## Summary",
         brief.summary,
         "",

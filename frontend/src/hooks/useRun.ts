@@ -4,15 +4,22 @@
  */
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { api, ApiError, readRunStream } from '../lib/api'
-import { initialRunState, runReducer } from '../lib/runMachine'
-import type { ResumeBody, RunSnapshot, StartRunBody } from '../lib/types'
+import { initialRunState, runReducer, type RunError } from '../lib/runMachine'
+import { EXAMPLE_PREFIX, isExampleId } from '../examples'
+import type { MarketBrief, ResumeBody, RunSnapshot, StartRunBody } from '../lib/types'
 import type { HistoryEntry } from './useHistory'
 
 const RECOVER_ATTEMPTS = 3
 const RECOVER_DELAY_MS = 1500
 
-const toError = (err: unknown) =>
-  err instanceof ApiError ? { kind: err.kind, message: err.message } : { kind: 'server' as const, message: String(err) }
+export const SESSION_EXPIRED = 'Session expired, start again'
+
+/** Every /runs/{id} endpoint answers 404 only when the server no longer has the run: on the free
+ * hosting plan runs live in memory, so a restart or sleep loses them. Say that, not "error". */
+const toError = (err: unknown): RunError => {
+  if (err instanceof ApiError && err.kind === 'not_found') return { kind: 'expired', message: SESSION_EXPIRED }
+  return err instanceof ApiError ? { kind: err.kind, message: err.message } : { kind: 'server', message: String(err) }
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -120,17 +127,23 @@ export function useRun(history: { upsert: (e: Partial<HistoryEntry> & { threadId
         if (snap.status === 'running') await follow(threadId, seqRef.current)
       } catch (err) {
         if (saved?.brief && err instanceof ApiError && (err.kind === 'not_found' || err.kind === 'network')) {
-          applySnapshot({
-            thread_id: threadId, status: 'done', next: [], pause: null, request: null, plan: null, qa_history: [],
-            counts: { unique_postings: 0, relevant: 0, broaden_retries: 0, live_calls_used: 0 },
-            brief: saved.brief, brief_markdown: saved.markdown ?? null, events: [], error: null,
-          })
+          applySnapshot(briefSnapshot(threadId, saved.brief, saved.markdown ?? null))
         } else {
           dispatch({ type: 'FAIL', error: toError(err) })
         }
       }
     },
     [applySnapshot, follow, history],
+  )
+
+  /** Show a pre-generated example brief (no API call; never saved to history). */
+  const showExample = useCallback(
+    (id: string, brief: MarketBrief, markdown: string) => {
+      abortRef.current?.abort()
+      requestRef.current = null
+      applySnapshot(briefSnapshot(`${EXAMPLE_PREFIX}${id}`, brief, markdown))
+    },
+    [applySnapshot],
   )
 
   const reset = useCallback(() => {
@@ -143,7 +156,7 @@ export function useRun(history: { upsert: (e: Partial<HistoryEntry> & { threadId
 
   // Keep history in sync with the run's lifecycle.
   useEffect(() => {
-    if (!state.threadId || state.status === 'idle') return
+    if (!state.threadId || state.status === 'idle' || isExampleId(state.threadId)) return
     history.upsert({
       threadId: state.threadId,
       ...(state.request ? { request: state.request } : {}),
@@ -161,6 +174,16 @@ export function useRun(history: { upsert: (e: Partial<HistoryEntry> & { threadId
     answer: (answers: Record<string, string>) => resume({ answers }),
     approvePlan: (plan?: ResumeBody['plan']) => resume(plan ? { plan } : { approved: true }),
     load,
+    showExample,
     reset,
+  }
+}
+
+/** A finished-run snapshot built from a brief we already have (saved history entry or example). */
+function briefSnapshot(threadId: string, brief: MarketBrief, markdown: string | null): RunSnapshot {
+  return {
+    thread_id: threadId, status: 'done', next: [], pause: null, request: null, plan: null, qa_history: [],
+    counts: { unique_postings: 0, relevant: 0, broaden_retries: 0, live_calls_used: 0 },
+    brief, brief_markdown: markdown, events: [], error: null,
   }
 }

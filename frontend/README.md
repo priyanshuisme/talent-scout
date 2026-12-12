@@ -15,7 +15,9 @@ npm run build && npm run lint
 | `src/lib/types.ts` | Types mirroring `backend/app/api.py`, `models.py`, `stats.py` |
 | `src/lib/api.ts` | The only module that calls the API. It also has the fetch-based SSE reader. We avoid `EventSource` because the server ends the stream at each pause and `EventSource` would auto-reconnect and replay; we reconnect with `?after=<seq>` after resuming |
 | `src/lib/runMachine.ts` | Pure reducer: `idle → running → paused_clarify / paused_plan → running → done / error`, plus `deriveProgress` (active graph node from SSE events) |
-| `src/hooks/useRun.ts` | Side effects: start / resume / load, follow the stream, re-sync from `GET /runs/{id}` if the stream drops |
+| `src/hooks/useRun.ts` | Side effects: start / resume / load / show example, follow the stream, re-sync from `GET /runs/{id}` if the stream drops. A 404 for a run means the server lost it (restart) and is shown as "Session expired, start again" |
+| `src/hooks/useBackendStatus.ts` | Polls `/health`; shows "Waking server…" during a free-tier cold start (retries for up to 90 s) before saying "API offline" |
+| `src/examples/` | The two `samples/` briefs, copied by `npm run sync-examples` (runs before `dev`/`build`), shown as pre-generated example results with no API call |
 | `src/hooks/useHistory.ts` | Past runs in `localStorage` (finished briefs are kept, so they open after a backend restart) |
 | `src/components/run` | LangGraph stepper + event log |
 | `src/components/pauses` | Clarify modal (pause 1), editable plan form (pause 2, sends only changed fields) |

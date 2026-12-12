@@ -33,7 +33,7 @@ root) and how it is verified. ✅ = done · 🟡 = prepared, needs an action by 
 | **MUST** jobs API as a LangChain `@tool` bound to the model | `tools/jobs_tool.py`, `nodes/fetch.py`, `llm.py` (`bind_tools`) | ✅ |
 | **MUST** structured output via Pydantic | `backend/app/models.py`, `llm.py` (`with_structured_output`) | ✅ |
 | **REC** minimal web UI that handles the pause | `frontend/` (clarify modal, plan modal, dashboard) | ✅ |
-| **REC** deployed app with a link | `render.yaml`, `frontend/vercel.json`, `DEPLOY.md` | 🟡 config and steps ready; deploying needs your Render/Vercel accounts |
+| **REC** deployed app with a link | `render.yaml` (Render free plan, live data), `frontend/vercel.json`, `DEPLOY.md`; demo-data labelling `backend/app/nodes/fetch.py`, `render.py`, `BriefDashboard.tsx`; cold start `useBackendStatus.ts`; expired sessions `useRun.ts`, `ErrorState.tsx`; examples `frontend/src/examples/` | 🟡 config and steps ready; deploying needs your Render/Vercel accounts |
 | **REC** second pause: approve or edit the plan | `nodes/planning.py` (`approve_plan`), `frontend/src/components/pauses/PlanApproval.tsx` | ✅ |
 | **REC** parallel batch analysis with `Send` | `nodes/analyse.py`, `graph.py` | ✅ |
 | **REC** retries / fallback model on malformed LLM output | `backend/app/llm.py` (retry, Gemini → Groq → heuristics, circuit breaker, JSON recovery) | ✅ |

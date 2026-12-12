@@ -8,6 +8,7 @@
 SPEC.md
 *.pdf
 DEMO_SCRIPT.md
+REVIEW.md
 
 # --- runtime data (checkpoints, preference store, API cache, daily budget counter)
 backend/.cache/

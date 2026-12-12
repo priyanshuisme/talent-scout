@@ -98,6 +98,9 @@ LLM --tool call--> search_jobs (@tool) --> JobsGateway --> [cache?] --> provider
   hour/day/week/month/year. When no period is stated it is inferred from magnitude, and it is flagged
   only if the amount allows two readings ($200-$20k or ₹1k-₹10L per period).
 - Raw Jooble bodies are kept so `scripts/rebuild_cache.py` can re-apply parser fixes without new calls.
+- **Synthetic data is never passed off as real.** If the fixture fallback supplied every posting, the brief sets
+  `run_notes.demo_data` and says "Demo data, live API unavailable" (with the reason from the gateway events). If
+  the live provider answered only some searches, `fetch_postings` drops the fixture postings instead of mixing them.
 
 ## LLM resilience (`app/llm.py`)
 Gemini `gemini-3.5-flash-lite` → optional second Gemini model → Groq `openai/gpt-oss-120b` (if keyed).

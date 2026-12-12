@@ -1,11 +1,13 @@
 import { lazy, Suspense, useState } from 'react'
 import { Header } from './components/layout/Header'
 import { RequestForm } from './components/request/RequestForm'
+import { ExampleResults } from './components/request/ExampleResults'
+import { isExampleId } from './examples'
 import { RunView } from './components/run/RunView'
 import { ErrorState } from './components/states/ErrorState'
 import { HistoryPanel } from './components/history/HistoryPanel'
 import { Alert } from './components/ui/Alert'
-import { CloudOff } from 'lucide-react'
+import { CloudOff, Hourglass } from 'lucide-react'
 import { useTheme } from './hooks/useTheme'
 import { useHistory } from './hooks/useHistory'
 import { useRun } from './hooks/useRun'
@@ -18,7 +20,7 @@ const BriefDashboard = lazy(() => import('./components/brief/BriefDashboard').th
 export default function App() {
   const { theme, toggle } = useTheme()
   const history = useHistory()
-  const { state, start, answer, approvePlan, load, reset } = useRun(history)
+  const { state, start, answer, approvePlan, load, showExample, reset } = useRun(history)
   const backend = useBackendStatus()
   const [historyOpen, setHistoryOpen] = useState(false)
 
@@ -33,6 +35,7 @@ export default function App() {
         theme={theme}
         onToggleTheme={toggle}
         online={backend.online}
+        waking={backend.waking}
         health={backend.health}
         budget={backend.budget}
         onHome={reset}
@@ -42,14 +45,23 @@ export default function App() {
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
         {state.status === 'idle' && (
           <>
-            {backend.online === false && (
+            {backend.waking && (
               <div className="mx-auto mb-6 max-w-3xl">
-                <Alert tone="danger" icon={<CloudOff />} title="The API is offline">
-                  Start the backend, then try again.
+                <Alert tone="info" icon={<Hourglass />} title="Waking the server…">
+                  The free hosting tier sleeps when idle, so the first request takes about 30-60 seconds. Meanwhile, open an
+                  example result below.
                 </Alert>
               </div>
             )}
-            <RequestForm onSubmit={(body) => void start(body)} disabled={backend.online === false} />
+            {backend.online === false && (
+              <div className="mx-auto mb-6 max-w-3xl">
+                <Alert tone="danger" icon={<CloudOff />} title="The API is offline">
+                  Start the backend, then try again. The example results below still work.
+                </Alert>
+              </div>
+            )}
+            <RequestForm onSubmit={(body) => void start(body)} disabled={backend.online !== true} />
+            <ExampleResults onOpen={showExample} />
           </>
         )}
         {(state.status === 'running' || state.status === 'paused_clarify' || state.status === 'paused_plan') && (
@@ -57,13 +69,26 @@ export default function App() {
         )}
         {state.status === 'done' && state.brief && (
           <Suspense fallback={<DashboardSkeleton />}>
-            <BriefDashboard brief={state.brief} markdown={state.markdown} dark={theme === 'dark'} onNew={reset} />
+            <BriefDashboard
+              brief={state.brief}
+              markdown={state.markdown}
+              dark={theme === 'dark'}
+              onNew={reset}
+              example={isExampleId(state.threadId)}
+            />
           </Suspense>
         )}
         {state.status === 'error' && state.error && (
           <ErrorState
             error={state.error}
-            onRetry={state.threadId ? () => void load(state.threadId!) : state.request ? () => void start(state.request!) : undefined}
+            onRetry={
+              // A lost session can't be reloaded: start the same request again instead.
+              state.error.kind === 'expired' || !state.threadId
+                ? state.request
+                  ? () => void start(state.request!)
+                  : undefined
+                : () => void load(state.threadId!)
+            }
             onReset={reset}
           />
         )}

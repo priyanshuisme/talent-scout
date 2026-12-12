@@ -96,6 +96,7 @@ export interface RunNotes {
   assumptions: string[]
   warnings: string[]
   data_sources: Record<string, number>
+  demo_data?: boolean // synthetic fixture postings were analysed (live API unavailable); absent in older briefs
   live_api_calls: number
   broaden_retries: number
   retries_exhausted: boolean
