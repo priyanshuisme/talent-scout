@@ -1,0 +1,20 @@
+# Core agent framework
+langgraph>=1.3,<2
+langgraph-checkpoint-sqlite>=3.2,<4   # SqliteSaver / SqliteStore (CHECKPOINTER=sqlite, STORE=sqlite)
+langchain>=1.6,<2
+langchain-core>=1.9,<2
+langchain-google-genai>=4.6,<5        # primary LLM (Gemini)
+langchain-groq>=1.2,<2                # fallback LLM (Groq), used only if GROQ_API_KEY is set
+
+# Data / config
+pydantic>=2.14,<3
+pydantic-settings>=2.16,<3
+python-dotenv>=1.2,<2
+httpx>=0.29,<1
+
+# API
+fastapi>=0.168,<1
+uvicorn[standard]>=0.56,<1
+
+# Tests
+pytest>=9,<10
