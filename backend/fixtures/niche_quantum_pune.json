@@ -1,0 +1,52 @@
+{
+ "meta": {
+  "name": "niche_quantum_pune",
+  "synthetic": true,
+  "anchor_date": "2026-12-10T09:00:00",
+  "keywords": [
+   "quantum error correction engineer",
+   "quantum engineer"
+  ],
+  "location": "pune maharashtra india",
+  "country": "IN"
+ },
+ "totalCount": 3,
+ "jobs": [
+  {
+   "id": 9200000,
+   "title": "Quantum Error Correction Engineer",
+   "location": "Pune, Maharashtra",
+   "snippet": "Join our fault-tolerance team. Must have experience with Cirq, C++ and Python. Fast-growing team.",
+   "salary": "",
+   "source": "foundit.in",
+   "type": "Full-time",
+   "link": "https://example.org/jdp/9200000",
+   "company": "Qubitra Labs",
+   "updated": "2026-10-08T14:51:37.2724400"
+  },
+  {
+   "id": 9200001,
+   "title": "Quantum Error Correction Research Engineer",
+   "location": "Pune",
+   "snippet": "Join our fault-tolerance team. Must have experience with Qiskit, linear algebra, surface codes and C++. Fast-growing team.",
+   "salary": "",
+   "source": "company site",
+   "type": "Full-time",
+   "link": "https://example.org/jdp/9200001",
+   "company": "Shor Systems India",
+   "updated": "2026-10-11T21:44:54.6344730"
+  },
+  {
+   "id": 9200002,
+   "title": "Senior Quantum Error Correction Engineer",
+   "location": "Pune (Hybrid)",
+   "snippet": "Join our fault-tolerance team. Must have experience with linear algebra, Cirq, Qiskit and C++. Fast-growing team.",
+   "salary": "",
+   "source": "linkedin.com",
+   "type": "Full-time",
+   "link": "https://example.org/jdp/9200002",
+   "company": "Qubitra Labs",
+   "updated": "2026-10-25T21:58:56.2387500"
+  }
+ ]
+}
