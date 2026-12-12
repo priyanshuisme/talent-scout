@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from app.config import get_settings
 from app.geo import country_for_location
-from app.heuristics import heuristic_broaden, heuristic_plan
+from app.heuristics import heuristic_broaden, heuristic_plan, is_generic_title
 from app.llm import structured_call
 from app.models import SearchPlan
 from app.prompts import BROADEN_SYSTEM, BROADEN_USER, PLAN_SYSTEM, PLAN_USER
@@ -139,6 +139,10 @@ def broaden_search(state: ScoutState) -> dict[str, Any]:
         ),
     ]
     proposed, notes = structured_call(SearchPlan, messages, task="broaden_search")
+    if proposed is not None:
+        # Guard: never broaden to a one-word family title ("Engineer") - that is a different job.
+        safe = [t for t in proposed.title_variants if not is_generic_title(t) or is_generic_title(state["request"]["role"])]
+        proposed = proposed.model_copy(update={"title_variants": safe}) if safe else None
     if proposed is not None:
         proposed = clamp_plan(proposed, current.location, current.country)
         desc = f"LLM broadened plan to {proposed.title_variants} in {proposed.location}, {proposed.date_range_days} days"

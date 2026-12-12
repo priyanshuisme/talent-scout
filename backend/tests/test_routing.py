@@ -70,3 +70,18 @@ def test_answer_resolution():
     assert resolve_location_answer("Texas", "the whole state") == ("Texas", True)
     assert resolve_location_answer("Texas", "idk") == (None, False)
     assert is_vague("Not sure.") and is_vague("") and not is_vague("Houston")
+
+
+def test_broaden_never_generalises_to_a_different_job():
+    from app.heuristics import heuristic_broaden, widen_location
+    from app.models import SearchPlan
+
+    plan = SearchPlan(title_variants=["Civil Engineer", "Site Engineer"], location="Houston, Texas", country="US")
+    r1, _ = heuristic_broaden(plan, 1, 3)
+    assert r1.location == "Texas" and r1.date_range_days == 120 and r1.title_variants == plan.title_variants
+    r2, desc = heuristic_broaden(r1, 2, 3)
+    assert "Engineer" not in r2.title_variants and r2.title_variants == ["Civil Engineer", "Site Engineer"]
+    assert r2.location == "United States" and "no safe generalisation" in desc
+    niche = SearchPlan(title_variants=["Quantum Error Correction Engineer"], location="Pune", country="IN")
+    assert heuristic_broaden(niche, 2, 3)[0].title_variants[:2] == ["Quantum Error Correction Engineer", "Quantum Engineer"]
+    assert widen_location("Bangalore", "IN") == "India" and widen_location("India", "IN") == "India"

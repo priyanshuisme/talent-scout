@@ -213,26 +213,49 @@ def heuristic_plan(role: str, location: str, country: str | None, seniority: str
     )
 
 
+COUNTRY_DISPLAY = {"IN": "India", "US": "United States", "UK": "United Kingdom"}
+
+
+def is_generic_title(title: str) -> bool:
+    """A one-word family title ('Engineer', 'Manager') would change the job being analysed."""
+    return _role_is_ambiguous(title) is not None
+
+
+def widen_location(location: str, country: str | None) -> str:
+    """City -> its region ('Houston, Texas' -> 'Texas'); region/city -> country; country stays."""
+    parts = [p.strip() for p in location.split(",") if p.strip()]
+    if len(parts) > 1:
+        return parts[-1]
+    if not is_broad_location(location):
+        return COUNTRY_DISPLAY.get(country or country_for_location(location) or "", location)
+    country = country or country_for_location(location)
+    name = COUNTRY_DISPLAY.get(country or "", location)
+    return location if location.lower() in (name.lower(), (country or "").lower()) else name
+
+
 def heuristic_broaden(plan: SearchPlan, retry_no: int, max_variants: int) -> tuple[SearchPlan, str]:
-    """Retry 1: widen the location and date range. Retry 2: generalise the titles."""
+    """Retry 1: widen the location and double the date range.
+    Retry 2: drop niche qualifiers from long titles ('Quantum Error Correction Engineer' ->
+    'Quantum Engineer') and widen the location once more. Never broadens to a one-word
+    family title such as 'Engineer', because that would analyse a different job."""
+    days = min(365, plan.date_range_days * 2)
     if retry_no == 1:
-        country = plan.country or country_for_location(plan.location)
-        wider = {"IN": "India", "US": "United States", "UK": "United Kingdom"}.get(country or "", plan.location)
-        if is_broad_location(plan.location) or wider == plan.location:
-            wider = plan.location
-        new = plan.model_copy(update={"location": wider, "date_range_days": min(365, plan.date_range_days * 2)})
-        return new, f"widened location to '{wider}' and date range to {new.date_range_days} days"
+        wider = widen_location(plan.location, plan.country)
+        new = plan.model_copy(update={"location": wider, "date_range_days": days})
+        return new, f"widened location to '{wider}' and date range to {days} days"
     generic: list[str] = []
     for t in plan.title_variants:
         words = t.split()
         if len(words) > 2:
-            generic.append(" ".join(words[-2:]))  # "Quantum Error Correction Engineer" -> "Correction Engineer"
-            generic.append(f"{words[0]} {words[-1]}")  # -> "Quantum Engineer"
-        elif len(words) == 2:
-            generic.append(words[-1])
-    variants = list(dict.fromkeys(plan.title_variants[:1] + [g for g in generic if g.lower() not in {v.lower() for v in plan.title_variants}]))
-    new = plan.model_copy(update={"title_variants": variants[:max_variants], "date_range_days": min(365, plan.date_range_days * 2)})
-    return new, f"generalised titles to {new.title_variants}"
+            generic.append(f"{words[0]} {words[-1]}")  # "Quantum Error Correction Engineer" -> "Quantum Engineer"
+            generic.append(" ".join(words[-2:]))  # -> "Correction Engineer"
+    known = {v.lower() for v in plan.title_variants}
+    extra = [g for g in dict.fromkeys(generic) if g.lower() not in known and not is_generic_title(g)]
+    variants = (plan.title_variants[:1] + extra + plan.title_variants[1:])[:max_variants]
+    wider = widen_location(plan.location, plan.country)
+    new = plan.model_copy(update={"title_variants": variants, "location": wider, "date_range_days": days})
+    what = f"generalised titles to {variants}" if extra else "kept titles (no safe generalisation)"
+    return new, f"{what}, location '{wider}', date range {days} days"
 
 
 def heuristic_narrative(role: str, location: str, facts: list[dict], outlook: str, signals: list[str], variants: list[str]) -> BriefNarrative:
