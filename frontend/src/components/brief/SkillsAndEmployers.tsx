@@ -1,7 +1,7 @@
 import { Card } from '../ui/Card'
 import { EmptyChart } from '../states/EmptyState'
 import { RankedBars } from './RankedBars'
-import { pct } from '../../lib/format'
+import { pctOf } from '../../lib/format'
 import type { MarketStats } from '../../lib/types'
 
 export function SkillsChart({ stats, dark }: { stats?: MarketStats; dark: boolean }) {
@@ -29,7 +29,7 @@ export function EmployersChart({ stats, dark }: { stats?: MarketStats; dark: boo
   const employers = stats?.top_employers.slice(0, 8) ?? []
   return (
     <Card title="Top hiring employers"
-      subtitle={stats ? `${stats.distinct_employers} employers · top 5 hold ${pct(stats.top5_employer_share)} of postings` : undefined}>
+      subtitle={stats ? `${stats.distinct_employers} employers · top 5 hold ${pctOf(stats.top5_employer_count, stats.n_with_company)} of postings` : undefined}>
       {employers.length ? <RankedBars items={employers} total={stats!.n_relevant} dark={dark} /> : <EmptyChart message="No employer names in the postings." />}
     </Card>
   )

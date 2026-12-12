@@ -225,3 +225,13 @@ def test_salary_histogram_and_age_buckets():
     assert sum(b["count"] for b in st.histogram) == 5
     r = recency_stats([P(days=d) for d in (0, 3, 10, 20, 45, 90)], as_of=NOW)
     assert [b["count"] for b in r.age_buckets] == [2, 1, 1, 1, 1]
+
+
+def test_pct_is_exact_half_even_from_counts():
+    from app.stats import pct
+
+    assert pct(23, 38) == "61%"  # 60.53%: the case that disagreed between Python and JS
+    assert pct(1, 8) == "12%" and pct(3, 8) == "38%"  # exact ties -> even
+    assert pct(0, 0) == "0%" and pct(5, 5) == "100%"
+    ms = market_stats([P(company=c, days=1) for c in "AABCDEFG"], "INR")
+    assert (ms.top5_employer_count, ms.n_with_company) == (6, 8)

@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { Card } from '../ui/Card'
 import { EmptyChart } from '../states/EmptyState'
 import { chartTheme, tooltipStyle } from './chartTheme'
-import { pct } from '../../lib/format'
+import { pctOf } from '../../lib/format'
 import type { RecencyStats } from '../../lib/types'
 
 export function RecencyChart({ recency, dark }: { recency?: RecencyStats; dark: boolean }) {
@@ -10,7 +10,7 @@ export function RecencyChart({ recency, dark }: { recency?: RecencyStats; dark: 
   const data = recency?.age_buckets ?? []
   return (
     <Card title="Posting recency"
-      subtitle={recency?.n_with_date ? `${pct(recency.share_last_30_days)} posted in the last 30 days · median age ${recency.median_age_days} days` : undefined}>
+      subtitle={recency?.n_with_date ? `${pctOf(recency.last_30_days, recency.n_with_date)} posted in the last 30 days · median age ${recency.median_age_days} days` : undefined}>
       {!recency?.n_with_date || !data.length ? (
         <EmptyChart message="Postings had no dates." />
       ) : (

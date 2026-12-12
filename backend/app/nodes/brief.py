@@ -24,7 +24,7 @@ from app.prompts import BRIEF_SYSTEM, BRIEF_USER
 from app.render import to_markdown
 from app.salary import format_money
 from app.state import ScoutState
-from app.stats import MarketStats
+from app.stats import MarketStats, pct
 
 TOP_SKILLS_IN_BRIEF = 5
 
@@ -60,16 +60,17 @@ def build_facts(st: MarketStats, role: str, location: str) -> list[dict[str, Any
             sal.n_disclosed, confidence_for(sal.n_disclosed, consistent=consistent))
     else:
         add("compensation", f"None of the {n} postings state usable pay, so no salary band can be given.", n, "Low")
-    add("compensation", f"{sal.disclosure_share:.0%} of postings ({sal.n_disclosed} of {n}) disclose pay.", n, confidence_for(n))
+    add("compensation", f"{pct(sal.n_disclosed, n)} of postings ({sal.n_disclosed} of {n}) disclose pay.", n, confidence_for(n))
 
     if st.top_skills:
-        top = ", ".join(f"{s} ({c / n:.0%})" for s, c in st.top_skills[:TOP_SKILLS_IN_BRIEF])
+        top = ", ".join(f"{s} ({pct(c, n)})" for s, c in st.top_skills[:TOP_SKILLS_IN_BRIEF])
         # Snippets are short excerpts, so skill evidence is capped at Medium (see confidence.py).
         add("skills", f"Most requested skills: {top} of {n} postings.", n, confidence_for(n, cap="Medium"))
 
     if st.top_employers:
         emps = ", ".join(f"{e} ({c})" for e, c in st.top_employers[:3])
-        share = f"; the top 5 employers account for {st.top5_employer_share:.0%} of postings" if st.top5_employer_share else ""
+        share = (f"; the top 5 employers account for {pct(st.top5_employer_count, st.n_with_company)} of postings"
+                 if st.n_with_company else "")
         add("employers", f"Top hiring employers: {emps} across {st.distinct_employers} employers{share}.", n, confidence_for(n))
 
     if r.n_with_date and r.median_age_days is not None:

@@ -21,8 +21,20 @@ export function formatMoneyShort(amount: number, currency: string): string {
   return amount >= 1000 ? `${symbol}${Math.round(amount / 1000)}k` : `${symbol}${Math.round(amount)}`
 }
 
-export const pct = (share: number | null | undefined, digits = 0) =>
-  share == null ? '—' : `${(share * 100).toFixed(digits)}%`
+/**
+ * Whole-number percentage from COUNTS, rounded half-to-even on the exact fraction: the same rule
+ * as backend/app/stats.py `pct`, so the dashboard and the brief text always show the same figure.
+ * Integer arithmetic avoids float artefacts (0.605 * 100 = 60.49999… in one language, 60.5 in another).
+ */
+export function pctOf(numerator: number, denominator: number): string {
+  if (!denominator) return '0%'
+  const scaled = numerator * 100
+  let q = Math.floor(scaled / denominator)
+  const twiceRemainder = 2 * (scaled - q * denominator)
+  if (twiceRemainder > denominator || (twiceRemainder === denominator && q % 2 === 1)) q += 1
+  return `${q}%`
+}
+
 
 export function timeAgo(iso: string | number): string {
   const t = typeof iso === 'number' ? iso * 1000 : Date.parse(iso)

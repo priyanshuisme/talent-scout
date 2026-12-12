@@ -1,7 +1,7 @@
 import { BadgeDollarSign, Briefcase, Eye, Gauge } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { OutlookBadge } from '../ui/Badge'
-import { formatMoney, pct } from '../../lib/format'
+import { formatMoney, pctOf } from '../../lib/format'
 import type { MarketBrief, MarketStats } from '../../lib/types'
 
 export function KpiCards({ brief, stats }: { brief: MarketBrief; stats?: MarketStats }) {
@@ -14,7 +14,7 @@ export function KpiCards({ brief, stats }: { brief: MarketBrief; stats?: MarketS
       <Kpi icon={<BadgeDollarSign />} label="Median salary"
         value={sal?.median != null ? formatMoney(sal.median, sal.currency) : 'No data'}
         sub={sal?.median != null ? `per year · middle 50% ${formatMoney(sal.p25, sal.currency)}–${formatMoney(sal.p75, sal.currency)}` : 'No posting states usable pay'} />
-      <Kpi icon={<Eye />} label="Disclose pay" value={pct(sal?.disclosure_share)}
+      <Kpi icon={<Eye />} label="Disclose pay" value={sal ? pctOf(sal.n_disclosed, sal.n_postings) : '—'}
         sub={sal ? `${sal.n_disclosed} of ${sal.n_postings} postings` : undefined} />
       <Kpi icon={<Gauge />} label="Hiring outlook" value={<OutlookBadge label={brief.hiring_outlook.label} large />}
         sub={<span className="line-clamp-2">{brief.hiring_outlook.reason}</span>} />

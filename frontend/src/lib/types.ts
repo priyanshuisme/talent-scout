@@ -150,6 +150,8 @@ export interface MarketStats {
   distinct_employers: number
   top_employers: [string, number][] // Python tuples serialise as arrays
   top5_employer_share: number | null
+  top5_employer_count: number
+  n_with_company: number
   recency: RecencyStats
   salary: SalaryStats
   top_skills: [string, number][]

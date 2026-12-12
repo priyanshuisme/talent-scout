@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import statistics
+from fractions import Fraction
 from collections import Counter
 from datetime import datetime, timezone
 from typing import Iterable
@@ -31,6 +32,17 @@ _SENIORITY = {
     "senior", "sr", "junior", "jr", "lead", "principal", "staff", "associate", "head", "chief",
     "i", "ii", "iii", "iv", "1", "2", "3", "entry", "level", "mid", "intern", "trainee",
 }
+
+
+def pct(numerator: int, denominator: int) -> str:
+    """Whole-number percentage from COUNTS, rounded half-to-even on the exact fraction.
+
+    Every percentage in the brief goes through this, and the frontend uses the identical rule
+    (frontend/src/lib/format.ts `pctOf`), so the dashboard and the brief can never disagree
+    (e.g. 23/38 is 61% everywhere; rounding a pre-rounded 0.605 gave 60% in Python, 61% in JS)."""
+    if not denominator:
+        return "0%"
+    return f"{round(Fraction(100 * numerator, denominator))}%"
 
 
 # --------------------------------------------------------------------------- normalising
@@ -150,7 +162,7 @@ def recency_stats(postings: list[Posting], as_of: datetime | None = None) -> Rec
         last_7_days=last7,
         last_30_days=last30,
         older_than_30_days=len(dates) - last30,
-        share_last_30_days=round(last30 / len(dates), 3),
+        share_last_30_days=last30 / len(dates),  # full precision; format with pct(counts)
         median_age_days=round(statistics.median(ages), 1),
         newest=max(dates),
         oldest=min(dates),
@@ -246,7 +258,7 @@ def salary_stats(postings: list[Posting], target_currency: str) -> SalaryStats:
         st.n_converted += int(p.currency != target_currency)
         st.n_hourly_or_monthly += int(p.period != "year")
     st.n_disclosed = len(values)
-    st.disclosure_share = round(len(values) / len(postings), 3) if postings else 0.0
+    st.disclosure_share = len(values) / len(postings) if postings else 0.0
     if values:
         st.p25, st.median, st.p75 = (round(v, 2) for v in quartiles(values))
         st.min, st.max = round(min(values), 2), round(max(values), 2)
@@ -307,6 +319,8 @@ class MarketStats(BaseModel):
     distinct_employers: int = 0
     top_employers: list[tuple[str, int]] = Field(default_factory=list)
     top5_employer_share: float | None = None
+    top5_employer_count: int = 0  # postings by the top 5 employers (numerator of the share)
+    n_with_company: int = 0  # postings that name an employer (denominator of the share)
     recency: RecencyStats = Field(default_factory=RecencyStats)
     salary: SalaryStats
     top_skills: list[tuple[str, int]] = Field(default_factory=list)  # (skill, n postings mentioning it)
@@ -324,7 +338,9 @@ def market_stats(relevant: list[Posting], currency: str, as_of: datetime | None 
         n_relevant=len(relevant),
         distinct_employers=distinct,
         top_employers=employers,
-        top5_employer_share=round(top5 / with_company, 3) if with_company else None,
+        top5_employer_share=top5 / with_company if with_company else None,
+        top5_employer_count=top5,
+        n_with_company=with_company,
         recency=recency_stats(relevant, as_of),
         salary=salary_stats(relevant, currency),
         sources=dict(Counter(p.source for p in relevant)),
@@ -353,7 +369,7 @@ def hiring_outlook(st: MarketStats) -> tuple[str, list[str]]:
     signals = [
         f"{st.n_relevant} relevant postings",
         f"{st.distinct_employers} distinct employers",
-        f"{fresh:.0%} posted in the last 30 days",
+        f"{pct(st.recency.last_30_days, st.recency.n_with_date)} posted in the last 30 days",
     ]
     if st.n_relevant < NICHE_MAX_POSTINGS:
         return "Hard to fill", signals + [f"fewer than {NICHE_MAX_POSTINGS} openings: specialised niche"]
