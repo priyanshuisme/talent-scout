@@ -96,3 +96,18 @@ def test_misc_endpoints_and_cors(client):
     assert "fetch_postings" in client.get("/graph").json()["mermaid"]
     pre = client.options("/runs", headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST"})
     assert pre.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+def test_resume_after_server_restart(client):
+    """The paused state lives in the checkpointer; losing the in-memory RUNS registry (a restart)
+    must not block resuming. Regression: the rebuilt record used to default to 'running' -> 409."""
+    from app import api
+
+    tid = client.post("/runs", json={"raw_request": "Engineer, Texas"}).json()["thread_id"]
+    wait_status(client, tid, "paused")
+    api.RUNS.clear()  # simulate the restart (checkpointer keeps the thread)
+    assert client.get(f"/runs/{tid}").json()["pause"]["type"] == "clarify"
+    r = client.post(f"/runs/{tid}/resume", json={"answers": {"role_discipline": "Civil", "location_scope": "Houston"}})
+    assert r.status_code == 202
+    events = read_sse(client, f"/runs/{tid}/stream?after=0")
+    assert events[-1]["type"] == "pause" and events[-1]["pause"]["type"] == "approve_plan"

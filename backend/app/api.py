@@ -229,7 +229,9 @@ async def resume_run(thread_id: str, body: ResumeRun) -> dict[str, Any]:
         value: Any = body.answers
     else:
         value = {"plan": body.plan} if body.plan else True
-    record = RUNS.get(thread_id) or RUNS.setdefault(thread_id, RunRecord(thread_id=thread_id))
+    # After a server restart the run lives only in the (SQLite) checkpointer: rebuild its record
+    # as paused, since the checkpointer just told us it is waiting at an interrupt.
+    record = RUNS.get(thread_id) or RUNS.setdefault(thread_id, RunRecord(thread_id=thread_id, status="paused"))
     if record.status == "running":
         raise HTTPException(409, "Run is already running")
     record.emit("status", status="resumed", pause_type=pause["type"])

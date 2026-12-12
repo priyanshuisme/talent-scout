@@ -51,7 +51,8 @@ Every run ends with a budget report (`live calls used today / cap`).
 | GET | `/runs/{id}` | Status, pause payload, plan, Q&A, counts, final brief (JSON + Markdown). |
 | GET | `/budget`, `/graph`, `/health` | Live-API usage, Mermaid diagram of the graph, config check. |
 
-CORS allows `http://localhost:5173` (plus `FRONTEND_ORIGIN`).
+CORS allows `http://localhost:5173`, plus `FRONTEND_ORIGIN` (comma-separated) and `FRONTEND_ORIGIN_REGEX` (e.g. Vercel previews).
+Deployment (Render + Vercel): see [../DEPLOY.md](../DEPLOY.md).
 
 ## Configuration (`.env`)
 
