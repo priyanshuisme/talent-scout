@@ -260,3 +260,21 @@ def test_all_llms_failing_degrades_to_heuristics(graph, reset_llm):
     out, _ = run_to_end(graph, {"raw_request": "Data Analyst, Bangalore"}, cfg())
     assert out["brief"]["run_notes"]["postings_analysed"] > 200
     assert any("all LLMs failed" in n for n in out["brief"]["run_notes"]["llm_fallbacks"])
+
+
+def test_retired_model_is_disabled_after_first_fatal_error(graph, reset_llm):
+    class Retired(FakeChat):
+        def with_structured_output(self, schema):
+            def run(messages):
+                self.calls.append(schema.__name__)
+                raise RuntimeError("404 NOT_FOUND: model is no longer available")
+            return FakeRunnable(run)
+
+        def bind_tools(self, tools):
+            return self.with_structured_output(SearchPlan)
+
+    retired = Retired("retired")
+    llm.set_models_for_testing([("retired", retired)])
+    out, _ = run_to_end(graph, {"raw_request": "Data Analyst, Bangalore"}, cfg())
+    assert len(retired.calls) == 1  # tried once, then skipped for every later node
+    assert any("disabled for this process" in n for n in out["brief"]["run_notes"]["llm_fallbacks"])

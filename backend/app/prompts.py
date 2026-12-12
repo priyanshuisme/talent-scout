@@ -53,7 +53,7 @@ Assumptions so far: {assumptions}"""
 FETCH_SYSTEM = """You gather job postings with the `search_jobs` tool, following the approved plan exactly.
 Rules (hard limits, enforced by the system):
 - One call per title variant in the plan, using the plan's location and country. At most {max_variants} variants.
-- Start with page=1 for every variant. Request page=2 for a variant ONLY if its page-1 result reported \
+- In your FIRST response, make the page=1 calls for ALL variants at once (parallel tool calls). Request page=2 for a variant ONLY if its page-1 result reported \
   total_count greater than the number of postings it returned. Never request page > {max_pages}.
 - Do not invent new keywords or locations.
 When nothing more is worth fetching, reply with a short text message and no tool calls."""

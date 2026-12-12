@@ -1,13 +1,17 @@
 """LLM access with retry + fallback model + graceful degradation.
 
 Order of attempts for every call:
-    Gemini (GEMINI_MODEL)  -- up to 2 attempts (the 2nd covers malformed/empty output)
-    Groq   (GROQ_MODEL)    -- up to 2 attempts, only if GROQ_API_KEY is set
+    Gemini (GEMINI_MODEL)           -- up to 2 attempts (the 2nd covers malformed/empty output)
+    Gemini (GEMINI_FALLBACK_MODEL)  -- up to 2 attempts (e.g. primary overloaded: 503)
+    Groq   (GROQ_MODEL)             -- up to 2 attempts, only if GROQ_API_KEY is set
     -> if all fail, return None and the calling node uses its deterministic heuristic
        (heuristics.py) and records an "LLM fallback" note in the brief's run notes.
 
 "Malformed output" = the structured-output parser raised, or returned None / an object that
 fails Pydantic validation. Each failure is recorded so the run notes stay honest.
+
+Circuit breaker: a model that answers 404 (retired), 401/403 or "invalid API key" will not
+recover by retrying, so it is disabled for the rest of the process and skipped immediately.
 
 LLM_MODE=heuristic skips the LLMs entirely (tests, offline demos).
 """
@@ -31,18 +35,38 @@ ATTEMPTS_PER_MODEL = 2
 
 # Tests replace this with scripted fake models: list of (name, model).
 _override_models: list[tuple[str, Any]] | None = None
+_disabled: set[str] = set()  # models that failed fatally (404/401/403) in this process
+_FATAL = ("NOT_FOUND", "404", "PERMISSION_DENIED", "403", "401", "API_KEY_INVALID", "API key not valid")
+
+
+def _is_fatal(exc: Exception) -> bool:
+    text = f"{type(exc).__name__} {exc}"
+    return "NotFound" in text or any(marker in text for marker in _FATAL)
+
+
+def _record_failure(name: str, exc: Exception, task: str, attempt: int, notes: list[str]) -> bool:
+    """Log a failure; returns True if the model is now disabled (stop retrying it)."""
+    msg = str(exc).replace("\n", " ")
+    notes.append(f"{task}: {name} failed (attempt {attempt}): {type(exc).__name__}: {msg[:140]}")
+    log.warning("LLM %s failed: %s", name, msg[:300])
+    if _is_fatal(exc):
+        _disabled.add(name)
+        notes.append(f"{task}: {name} disabled for this process (non-recoverable error)")
+        return True
+    return False
 
 
 def set_models_for_testing(models: list[tuple[str, Any]] | None) -> None:
     """Inject fake chat models (or None to restore the real ones)."""
     global _override_models
     _override_models = models
+    _disabled.clear()
 
 
 def get_chat_models() -> list[tuple[str, BaseChatModel]]:
     """Configured models in fallback order. Empty list => heuristics only."""
     if _override_models is not None:
-        return list(_override_models)
+        return [(n, m) for n, m in _override_models if n not in _disabled]
     s = get_settings()
     if s.llm_mode == "heuristic":
         return []
@@ -50,18 +74,20 @@ def get_chat_models() -> list[tuple[str, BaseChatModel]]:
     if s.google_api_key:
         from langchain_google_genai import ChatGoogleGenerativeAI
 
-        models.append(
-            (
-                f"gemini:{s.gemini_model}",
-                ChatGoogleGenerativeAI(
-                    model=s.gemini_model,
-                    google_api_key=s.google_api_key,
-                    temperature=0,
-                    timeout=s.llm_timeout_s,
-                    max_retries=2,  # SDK-level retry for 429/5xx from Google
-                ),
+        for model_name in dict.fromkeys(m for m in (s.gemini_model, s.gemini_fallback_model) if m):
+            extra = {"temperature": 0} if model_name.startswith("gemini-2") else {}  # 3.x uses fixed sampling
+            models.append(
+                (
+                    f"gemini:{model_name}",
+                    ChatGoogleGenerativeAI(
+                        model=model_name,
+                        google_api_key=s.google_api_key,
+                        timeout=s.llm_timeout_s,
+                        max_retries=2,  # SDK-level retry for 429/5xx from Google
+                        **extra,
+                    ),
+                )
             )
-        )
     if s.groq_api_key:
         from langchain_groq import ChatGroq
 
@@ -71,7 +97,7 @@ def get_chat_models() -> list[tuple[str, BaseChatModel]]:
                 ChatGroq(model=s.groq_model, api_key=s.groq_api_key, temperature=0, timeout=s.llm_timeout_s, max_retries=2),
             )
         )
-    return models
+    return [(n, m) for n, m in models if n not in _disabled]
 
 
 def structured_call(schema: type[T], messages: Sequence[BaseMessage], *, task: str) -> tuple[T | None, list[str]]:
@@ -97,8 +123,8 @@ def structured_call(schema: type[T], messages: Sequence[BaseMessage], *, task: s
             except (ValidationError, ValueError) as exc:
                 notes.append(f"{task}: {name} malformed output (attempt {attempt}): {str(exc)[:120]}")
             except Exception as exc:  # network, quota, auth, parser errors
-                notes.append(f"{task}: {name} failed (attempt {attempt}): {type(exc).__name__}: {str(exc)[:120]}")
-                log.warning("LLM call failed: %s", exc)
+                if _record_failure(name, exc, task, attempt, notes):
+                    break
     notes.append(f"{task}: all LLMs failed, used deterministic fallback")
     return None, notes
 
@@ -120,6 +146,7 @@ def tool_call_round(
                     raise ValueError("not an AIMessage")
                 return msg, notes
             except Exception as exc:
-                notes.append(f"{task}: {name} failed (attempt {attempt}): {type(exc).__name__}: {str(exc)[:120]}")
+                if _record_failure(name, exc, task, attempt, notes):
+                    break
     notes.append(f"{task}: all LLMs failed, used deterministic tool calls")
     return None, notes

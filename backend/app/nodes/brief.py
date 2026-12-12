@@ -182,7 +182,7 @@ def write_brief(state: ScoutState) -> dict[str, Any]:
         retries_exhausted=state.get("retries_exhausted", False),
         plan_edited_by_user=state.get("plan_edited", False),
         analysis_batches=outlook.get("n_batches", 0),
-        llm_fallbacks=[n for n in notes_all if "fallback" in n or "failed" in n or "malformed" in n or "untraceable" in n or "skipped" in n],
+        llm_fallbacks=notes_all,  # every LLM note is a retry, failure, fallback or correction
     )
     brief = MarketBrief(
         role=req["role"],

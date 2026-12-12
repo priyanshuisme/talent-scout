@@ -25,7 +25,8 @@ class Settings(BaseSettings):
 
     # --- LLMs ---
     google_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash"  # gemini-2.5-flash is closed to new API keys (404) as of late 2026
+    gemini_fallback_model: str = "gemini-3.5-flash-lite"  # tried after the primary, before Groq
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
     llm_timeout_s: float = 60.0
