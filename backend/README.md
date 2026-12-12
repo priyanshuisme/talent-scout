@@ -57,8 +57,8 @@ CORS allows `http://localhost:5173` (plus `FRONTEND_ORIGIN`).
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GOOGLE_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | –, `gemini-3.5-flash`, `gemini-3.5-flash-lite` | Primary LLM, then a second Gemini model |
-| `GROQ_API_KEY`, `GROQ_MODEL` | –, `llama-3.3-70b-versatile` | Fallback LLM (used only if a key is set) |
+| `GOOGLE_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | –, `gemini-3.5-flash-lite`, empty | Primary LLM, then an optional second Gemini model |
+| `GROQ_API_KEY`, `GROQ_MODEL` | –, `openai/gpt-oss-120b` | Fallback LLM (used only if a key is set) |
 | `LLM_MODE` | `auto` | `heuristic` = never call an LLM (offline demo/tests) |
 | `JOBS_SOURCES` | `fixture` | Ordered provider fallback chain, e.g. `jooble,fixture` |
 | `ALLOW_LIVE_API` | `0` | Live jobs-API calls are blocked unless `1` |
@@ -103,8 +103,11 @@ shifted so the newest posting is "today". Recorded live responses can be dropped
 - **Low skill shares on live data:** on real Jooble snippets only about half the postings mention any skill, so shares
   like "SQL 13%" are lower bounds. Skills are the LLM's extraction **unioned** with exact keyword
   mentions, because the LLM alone missed explicit mentions.
-- **Gemini free tier:** `gemini-3.5-flash` quickly hits 429s on the free tier. The agent falls back to
-  `gemini-3.5-flash-lite` automatically and lists every retry in the run notes.
+- **Model choice:** the default is `gemini-3.5-flash-lite`. The LLM only does short judgement, extraction
+  and prose tasks, and every number is computed and guarded in code, so full Flash adds latency and free-tier
+  429s without improving the numbers. Groq `openai/gpt-oss-120b` is the fallback; it was verified on the
+  structured-output schemas and on tool calling. On Groq's free tier (8k tokens/minute) a Groq-only run waits
+  for the rate-limit window between skill batches, so it takes about 1-3 minutes instead of seconds.
 - **Relevance is title-based** (all words of a plan variant must appear in the title). It's transparent,
   but it can miss creative titles.
 - **Fixture data is synthetic.** Every brief built on it carries a warning saying so.

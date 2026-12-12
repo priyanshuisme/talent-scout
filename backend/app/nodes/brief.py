@@ -122,20 +122,23 @@ def write_brief(state: ScoutState) -> dict[str, Any]:
     st = MarketStats.model_validate(state["stats"])
     outlook = state["outlook"]
     variants = plan.get("title_variants") or [req["role"]]
-    facts = build_facts(st, req["role"], req["location"])
+    # If broadening widened the area, say so: the numbers describe where we actually searched.
+    searched = plan.get("location") or req["location"]
+    scope = searched if searched.lower() == req["location"].lower() else f"{searched} (widened from {req['location']})"
+    facts = build_facts(st, req["role"], scope)
     fact_lines = "\n".join(f"{f['id']} [{f['topic']}, n={f['n']}, confidence={f['confidence']}]: {f['statement']}" for f in facts)
 
     messages = [
         SystemMessage(BRIEF_SYSTEM),
-        HumanMessage(BRIEF_USER.format(role=req["role"], location=req["location"], outlook=outlook["label"],
+        HumanMessage(BRIEF_USER.format(role=req["role"], location=scope, outlook=outlook["label"],
                                        signals="; ".join(outlook["signals"]), variants=", ".join(variants), facts=fact_lines)),
     ]
     narrative, notes = structured_call(BriefNarrative, messages, task="write_brief")
-    fallback = heuristic_narrative(req["role"], req["location"], facts, outlook["label"], outlook["signals"], variants)
+    fallback = heuristic_narrative(req["role"], scope, facts, outlook["label"], outlook["signals"], variants)
     if narrative is None:
         narrative = fallback
 
-    all_sources = [f["statement"] for f in facts] + outlook["signals"] + [req["role"], req["location"]]
+    all_sources = [f["statement"] for f in facts] + outlook["signals"] + [req["role"], req["location"], scope]
     by_id = {i.fact_id: i.text for i in narrative.insights}
     insights = []
     for f in facts:

@@ -84,4 +84,16 @@ def test_broaden_never_generalises_to_a_different_job():
     assert r2.location == "United States" and "no safe generalisation" in desc
     niche = SearchPlan(title_variants=["Quantum Error Correction Engineer"], location="Pune", country="IN")
     assert heuristic_broaden(niche, 2, 3)[0].title_variants[:2] == ["Quantum Error Correction Engineer", "Quantum Engineer"]
-    assert widen_location("Bangalore", "IN") == "India" and widen_location("India", "IN") == "India"
+    assert widen_location("Bangalore", "IN") == "Karnataka" and widen_location("Karnataka", "IN") == "India"
+    assert widen_location("India", "IN") == "India"
+
+
+def test_widen_city_goes_to_state_first():
+    from app.geo import state_for_city
+    from app.heuristics import widen_location
+
+    assert state_for_city("Austin") == "Texas" and state_for_city("Austin, TX") == "Texas"
+    assert state_for_city("Pune") == "Maharashtra" and state_for_city("Atlantis") is None
+    assert widen_location("Austin", "US") == "Texas"
+    assert widen_location("Texas", "US") == "United States"
+    assert widen_location("Pune", "IN") == "Maharashtra"

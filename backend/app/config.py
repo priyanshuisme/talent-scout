@@ -25,10 +25,13 @@ class Settings(BaseSettings):
 
     # --- LLMs ---
     google_api_key: str = ""
-    gemini_model: str = "gemini-3.5-flash"  # gemini-2.5-flash is closed to new API keys (404) as of late 2026
-    gemini_fallback_model: str = "gemini-3.5-flash-lite"  # tried after the primary, before Groq
+    # Flash-Lite is enough for this agent: the LLM only does short judgement/extraction/prose
+    # tasks and never produces numbers (those are computed and guarded in code). Full Flash is
+    # slower and hits free-tier 429s quickly. (gemini-2.5-flash is closed to new keys: 404.)
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_fallback_model: str = ""  # optional 2nd Gemini model before Groq, e.g. gemini-3.5-flash
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"  # llama-3.3-70b-versatile was retired from Groq
     llm_timeout_s: float = 60.0
     # "auto" = Gemini -> Groq -> heuristics; "heuristic" = never call an LLM (offline demo/tests)
     llm_mode: str = "auto"

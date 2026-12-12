@@ -67,10 +67,10 @@ Rules:
 - Use canonical names and merge spelling variants: Postgres/PostgreSQL -> "PostgreSQL", \
   MS Excel/Advanced Excel -> "Excel", PowerBI -> "Power BI", JS -> "JavaScript", k8s -> "Kubernetes".
 - List each skill once per posting. Skip soft fluff ("team player", "great communication").
-- Return one item per posting_id given, even if its skill list is empty."""
+- Return one item per posting label given (posting_id = the label, e.g. P1), even if its skill list is empty."""
 
 SKILLS_USER = """Role being analysed: {role}
-Postings (id | title | snippet):
+Postings (label | title | snippet):
 {postings}"""
 
 BRIEF_SYSTEM = """You write a short, specific talent-market brief that a client-success manager can hand to a client.
@@ -97,7 +97,9 @@ Levers, in order of preference:
 - retry 1: widen the location (city -> metro/state/country) and double date_range_days;
 - retry 2: use more general but still equivalent titles (drop niche qualifiers, e.g. \
   "Quantum Error Correction Engineer" -> "Quantum Engineer").
-Keep at most {max_variants} title variants and pages_per_search <= 2. Do not switch to a different job."""
+Keep at most {max_variants} title variants and pages_per_search <= 2. Do not switch to a different job.
+Respond only by filling in the SearchPlan structure; no prose or markdown. The location must be a plain
+place name the jobs API understands (e.g. "Texas", not "Austin metro area")."""
 
 BROADEN_USER = """Current plan:
 {plan}

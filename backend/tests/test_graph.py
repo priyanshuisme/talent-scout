@@ -287,3 +287,86 @@ def test_rate_limits_never_trip_the_circuit_breaker():
     assert not _is_fatal(RuntimeError("503 UNAVAILABLE: high demand"))
     assert _is_fatal(RuntimeError("404 NOT_FOUND: model is no longer available"))
     assert _is_fatal(RuntimeError("API key not valid. Please pass a valid API key."))
+
+
+class _RateLimited(Exception):
+    pass
+
+
+def _flaky(name, failures, result):
+    """Fake model whose structured output raises a 429 `failures` times, then returns `result`."""
+    model = FakeChat(name)
+    state = {"left": failures}
+
+    def with_structured_output(schema):
+        def run(messages):
+            model.calls.append(schema.__name__)
+            if state["left"]:
+                state["left"] -= 1
+                raise _RateLimited("Error code: 429 - Rate limit reached on tokens per minute. Please try again in 34.8s.")
+            return result
+        return FakeRunnable(run)
+
+    model.with_structured_output = with_structured_output
+    return model
+
+
+def test_rate_limit_waits_only_on_last_model(reset_llm, monkeypatch):
+    from langchain_core.messages import HumanMessage
+
+    waits = []
+    monkeypatch.setattr(llm, "_sleep", waits.append)
+    plan = SearchPlan(title_variants=["X"], location="Y")
+
+    # Last (only) model: honour "try again in 34.8s" and succeed without spending attempts
+    llm.set_models_for_testing([("groq", _flaky("groq", 2, plan))])
+    out, notes = llm.structured_call(SearchPlan, [HumanMessage("hi")], task="t")
+    assert out == plan and waits == [pytest.approx(35.8), pytest.approx(35.8)]
+    assert sum("rate-limited; waited 35s" in n for n in notes) == 2
+
+    # A fallback exists: fail over immediately, no waiting
+    waits.clear()
+    first, second = _flaky("gemini", 5, plan), _flaky("groq", 0, plan)
+    llm.set_models_for_testing([("gemini", first), ("groq", second)])
+    out, _ = llm.structured_call(SearchPlan, [HumanMessage("hi")], task="t")
+    assert out == plan and waits == [] and len(first.calls) == 2 and len(second.calls) == 1
+
+
+def test_retry_after_parsing():
+    assert llm._retry_after_s(RuntimeError("429 ... Please try again in 34.8s")) == pytest.approx(34.8)
+    assert llm._retry_after_s(RuntimeError("429 RESOURCE_EXHAUSTED. Please retry in 1m2.5s")) == pytest.approx(62.5)
+    assert llm._retry_after_s(RuntimeError("503 UNAVAILABLE")) is None
+    assert llm._retry_after_s(RuntimeError("400 bad request, try again in 3s")) is None  # not a rate limit
+
+
+def test_salvages_valid_json_from_a_rejected_reply(reset_llm):
+    from langchain_core.messages import HumanMessage
+
+    class GroqStyleError(Exception):
+        def __init__(self):
+            super().__init__("Error code: 400 - tool_use_failed")
+            self.body = {"error": {"message": "Tool choice is required, but model did not call a tool",
+                                   "failed_generation": 'Here you go:\n```json\n{"title_variants": ["Data Analyst"], '
+                                                        '"location": "Texas", "country": "US"}\n```'}}
+
+    model = FakeChat("groq")
+    model.with_structured_output = lambda schema: FakeRunnable(lambda m: (_ for _ in ()).throw(GroqStyleError()))
+    llm.set_models_for_testing([("groq", model)])
+    out, notes = llm.structured_call(SearchPlan, [HumanMessage("hi")], task="t")
+    assert out.location == "Texas" and any("recovered and validated" in n for n in notes)
+    # Garbage in failed_generation is NOT accepted: schema validation still applies
+    bad = GroqStyleError()
+    bad.body["error"]["failed_generation"] = '{"location": "Texas"}'  # missing title_variants
+    model.with_structured_output = lambda schema: FakeRunnable(lambda m: (_ for _ in ()).throw(bad))
+    out, notes = llm.structured_call(SearchPlan, [HumanMessage("hi")], task="t")
+    assert out is None and any("all LLMs failed" in n for n in notes)
+    groq_text = RuntimeError("Error code: 400 - {'error': {'message': 'Tool choice is required, but model did not call a tool'}}")
+    assert llm._short_error(groq_text) == "400 Tool choice is required, but model did not call a tool"
+
+
+def test_brief_names_the_widened_search_area(graph):
+    out, _ = run_to_end(graph, {"request": {"role": "Software Engineer", "location": "Austin"}}, cfg(),
+                        plan_decision={"plan": {"title_variants": ["Software Engineer"], "date_range_days": 7}})
+    assert out["brief"]["run_notes"]["broaden_retries"] >= 1  # 7-day window in one city is too thin
+    assert "Texas (widened from Austin)" in out["brief"]["insights"][0]["text"]
+    assert out["brief"]["location"] == "Austin"  # the request itself is unchanged

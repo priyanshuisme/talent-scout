@@ -17,6 +17,7 @@ from app.stats import batch, hiring_outlook, market_stats
 from app.tools.providers.base import Posting
 
 TOP_SKILLS = 15
+SNIPPET_CHARS = 300  # Jooble snippets are ~270 chars; caps prompt size per posting
 
 
 def relevant_postings(state: ScoutState) -> list[dict[str, Any]]:
@@ -45,7 +46,7 @@ def dispatch_batches(state: ScoutState) -> list[Send]:
 def analyse_batch(inp: BatchInput) -> dict[str, Any]:
     """Extract skills for ONE batch of postings (one parallel branch).
 
-    The LLM returns skills per posting_id (structured output); ids not in this batch are
+    The LLM returns skills per posting label (P1..Pn, mapped back to ids); unknown labels are
     ignored. Each posting's skills = LLM skills UNION exact keyword mentions (skills.py), so
     postings the LLM skipped are still covered. Results are appended to
     `batch_results` (operator.add reducer), so parallel branches never overwrite each other.
@@ -53,16 +54,21 @@ def analyse_batch(inp: BatchInput) -> dict[str, Any]:
     postings = inp["postings"]
     if not postings:
         return {"batch_results": [{"batch_id": inp["batch_id"], "skills_by_posting": {}, "method": "empty", "n_postings": 0}]}
-    lines = "\n".join(f"{p['id']} | {p['title']} | {(p.get('snippet') or '')[:400]}" for p in postings)
+    # Short local labels (P1, P2...) instead of provider ids: models copied long ids like
+    # "fixture:9100007" back wrongly, and short labels also save tokens. Mapped back below.
+    label_to_id = {f"P{i}": p["id"] for i, p in enumerate(postings, 1)}
+    lines = "\n".join(
+        f"P{i} | {p['title']} | {(p.get('snippet') or '')[:SNIPPET_CHARS]}" for i, p in enumerate(postings, 1)
+    )
     messages = [SystemMessage(SKILLS_SYSTEM), HumanMessage(SKILLS_USER.format(role=inp["role"], postings=lines))]
     out, notes = structured_call(SkillExtraction, messages, task=f"analyse_batch[{inp['batch_id']}]")
 
-    ids = {p["id"] for p in postings}
     llm_skills: dict[str, list[str]] = {}
     if out is not None:
         for item in out.items:
-            if item.posting_id in ids:
-                llm_skills[item.posting_id] = [c for s in item.skills if (c := canonical_skill(s))]
+            pid = label_to_id.get(item.posting_id.strip())
+            if pid is not None:
+                llm_skills[pid] = [c for s in item.skills if (c := canonical_skill(s))]
     missing = [p for p in postings if p["id"] not in llm_skills]
     # Union of LLM extraction and exact keyword mentions (recall + precision), deduped per posting.
     skills = {

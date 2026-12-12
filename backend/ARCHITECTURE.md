@@ -60,10 +60,10 @@ makes pausing possible. Values are plain JSON so any checkpointer can store them
 | **plan_search** | LLM proposes a `SearchPlan`. `clamp_plan` enforces ≤3 variants and ≤2 pages in code |
 | **approve_plan** | **Pause #2.** Shows the plan before any budget is spent. Resume with `True` (approve) or edits. Edits are validated by Pydantic and clamped, and an invalid edit keeps the proposal with a warning |
 | **fetch_postings** | The LLM is **bound to the `search_jobs` @tool** and chooses the calls: page 1 for each variant, then page 2 where `total_count` justifies it. Args are validated against the plan (no invented titles). Any skipped variant is fetched deterministically. Then it collapses overlap by id, dedupes by title+company+location, filters for relevance, and sets `needs_more` / `retries_exhausted` |
-| **broaden_search** | Retry 1 widens the location (city → region → country) and doubles the date range. Retry 2 drops niche qualifiers from long titles. It never broadens to a one-word family title ("Engineer"), because that would be a different job |
+| **broaden_search** | Retry 1 widens the location (city → its state → country) and doubles the date range. Retry 2 drops niche qualifiers from long titles. It never broadens to a one-word family title ("Engineer"), because that would be a different job |
 | **analyse_batch** | Runs once per batch, **in parallel**. LLM `SkillExtraction`: skills per posting_id, canonical names, unknown ids ignored. Each posting's skills = LLM skills ∪ exact keyword mentions (on live data the LLM alone missed explicit mentions) |
 | **merge_analysis** | **Reduce.** Merges skills across batches and counts each skill **once per posting** (`skills.py` merges Postgres = PostgreSQL). `stats.py` computes demand, recency, employers, and salary (one currency, annual, median + IQR, disclosure share). Applies the outlook rule |
-| **write_brief** | Builds numbered **facts** from stats, each with n and a code-assigned confidence. The LLM writes only the prose (`BriefNarrative`). **Guard:** any sentence containing a number not present in its fact is replaced by the fact text. The outlook label comes from the rule, and the LLM only explains it. Renders JSON + Markdown |
+| **write_brief** | Names the area actually searched (e.g. "Texas (widened from Austin)"). Builds numbered **facts** from stats, each with n and a code-assigned confidence. The LLM writes only the prose (`BriefNarrative`). **Guard:** any sentence containing a number not present in its fact is replaced by the fact text. The outlook label comes from the rule, and the LLM only explains it. Renders JSON + Markdown |
 
 ## Edges and the two decisions (`app/graph.py`)
 
@@ -100,7 +100,15 @@ LLM --tool call--> search_jobs (@tool) --> JobsGateway --> [cache?] --> provider
 - Raw Jooble bodies are kept so `scripts/rebuild_cache.py` can re-apply parser fixes without new calls.
 
 ## LLM resilience (`app/llm.py`)
-Gemini primary → second Gemini model → Groq (if keyed). Each gets 2 attempts per call (the second covers
+Gemini `gemini-3.5-flash-lite` → optional second Gemini model → Groq `openai/gpt-oss-120b` (if keyed).
+Flash-Lite is enough because the LLM never produces numbers, only judgement, extraction and wording.
+- **Rate limits:** fail over at once while another model remains. On the last model, honour the provider's
+  "try again in Xs" (≤ 60 s, max 3 waits, which don't count as attempts).
+- **Recovered JSON:** if a provider rejects a reply that holds valid JSON in prose (Groq `tool_use_failed`),
+  the JSON is extracted and **still validated** against the Pydantic schema.
+- **Groq gpt-oss** runs with `reasoning_effort="low"`. At the default effort, hidden reasoning used up the output
+  budget on 100-posting batches. Skill prompts label postings P1..Pn (mapped back in code), because models
+  mangled long provider ids. Each gets 2 attempts per call (the second covers
 malformed output). A model returning 404/401/403 is disabled for the process (circuit breaker). 429/5xx
 are never treated as fatal, only retried and then failed over. If all fail, the
 node's deterministic heuristic (`heuristics.py`) returns the same Pydantic schema, so nodes don't care which

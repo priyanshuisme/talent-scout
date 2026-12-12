@@ -50,11 +50,34 @@ US_STATES: dict[str, str] = {
 }
 _US_STATE_NAMES = {v.lower() for v in US_STATES.values()}
 
-US_CITIES = {
-    "new york", "nyc", "los angeles", "chicago", "houston", "dallas", "austin", "san antonio",
-    "fort worth", "el paso", "san francisco", "seattle", "boston", "atlanta", "denver",
-    "miami", "phoenix", "san diego", "san jose", "washington dc", "plano", "irving",
+# City -> state, used to widen a city search to its state before the whole country.
+US_CITY_STATE: dict[str, str] = {
+    "new york": "New York", "nyc": "New York", "los angeles": "California", "chicago": "Illinois",
+    "houston": "Texas", "dallas": "Texas", "austin": "Texas", "san antonio": "Texas", "fort worth": "Texas",
+    "el paso": "Texas", "plano": "Texas", "irving": "Texas", "san francisco": "California",
+    "san diego": "California", "san jose": "California", "seattle": "Washington", "boston": "Massachusetts",
+    "atlanta": "Georgia", "denver": "Colorado", "miami": "Florida", "phoenix": "Arizona",
+    "washington dc": "District of Columbia",
 }
+US_CITIES = set(US_CITY_STATE)
+INDIA_CITY_STATE: dict[str, str] = {
+    "bangalore": "Karnataka", "bengaluru": "Karnataka", "mysore": "Karnataka", "mumbai": "Maharashtra",
+    "pune": "Maharashtra", "hyderabad": "Telangana", "chennai": "Tamil Nadu", "kolkata": "West Bengal",
+    "ahmedabad": "Gujarat", "jaipur": "Rajasthan", "kochi": "Kerala", "gurgaon": "Haryana", "gurugram": "Haryana",
+}
+
+
+def state_for_city(location: str | None) -> str | None:
+    """'Austin' / 'Austin, TX' -> 'Texas'; 'Pune' -> 'Maharashtra'; None if unknown."""
+    if not location:
+        return None
+    first = location.split(",")[0].strip().lower()
+    second = location.split(",")[1].strip().lower() if "," in location else ""
+    if second in US_STATES:  # "Austin, TX"
+        return US_STATES[second]
+    if second and (second in _US_STATE_NAMES or second in INDIA_STATES):
+        return location.split(",")[1].strip()
+    return US_CITY_STATE.get(first) or INDIA_CITY_STATE.get(first)
 
 INDIA_CITIES = {
     "bangalore", "bengaluru", "mumbai", "bombay", "delhi", "new delhi", "gurgaon", "gurugram",

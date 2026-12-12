@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from app.geo import country_for_location, is_broad_location
+from app.geo import country_for_location, is_broad_location, state_for_city
 from app.models import BriefNarrative, ClarifyingQuestion, ClarityCheck, InsightText, SearchPlan
 
 # Single-word roles that span several very different jobs.
@@ -222,7 +222,11 @@ def is_generic_title(title: str) -> bool:
 
 
 def widen_location(location: str, country: str | None) -> str:
-    """City -> its region ('Houston, Texas' -> 'Texas'); region/city -> country; country stays."""
+    """City -> its state ('Austin' / 'Austin, TX' -> 'Texas'); state -> country; country stays."""
+    if not is_broad_location(location):
+        state = state_for_city(location)
+        if state:
+            return state
     parts = [p.strip() for p in location.split(",") if p.strip()]
     if len(parts) > 1:
         return parts[-1]
