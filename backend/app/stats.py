@@ -125,6 +125,11 @@ class RecencyStats(BaseModel):
     median_age_days: float | None = None
     newest: datetime | None = None
     oldest: datetime | None = None
+    age_buckets: list[dict] = Field(default_factory=list)  # [{"label": "0-7 days", "count": n}, ...] for charts
+
+
+AGE_BANDS = [(0, 7, "0-7 days"), (7, 14, "8-14 days"), (14, 30, "15-30 days"), (30, 60, "31-60 days"),
+             (60, float("inf"), "60+ days")]
 
 
 def _aware(dt: datetime) -> datetime:
@@ -149,6 +154,8 @@ def recency_stats(postings: list[Posting], as_of: datetime | None = None) -> Rec
         median_age_days=round(statistics.median(ages), 1),
         newest=max(dates),
         oldest=min(dates),
+        age_buckets=[{"label": label, "count": sum(lo < a <= hi or (lo == 0 and a == 0) for a in ages)}
+                     for lo, hi, label in AGE_BANDS],
     )
 
 
@@ -213,6 +220,7 @@ class SalaryStats(BaseModel):
     n_hourly_or_monthly: int = 0  # annualised from hourly/daily/weekly/monthly pay
     n_excluded: int = 0  # unusable: unknown currency or outside sanity bounds
     fx_date: str = FX_DATE
+    histogram: list[dict] = Field(default_factory=list)  # [{"lo", "hi", "count"}] annual pay buckets for charts
 
     def band(self) -> str | None:
         """'₹8.0 L - ₹14.0 L' style middle-50% band, or None when there is no pay data."""
@@ -242,7 +250,40 @@ def salary_stats(postings: list[Posting], target_currency: str) -> SalaryStats:
     if values:
         st.p25, st.median, st.p75 = (round(v, 2) for v in quartiles(values))
         st.min, st.max = round(min(values), 2), round(max(values), 2)
+        st.histogram = salary_histogram(values)
     return st
+
+
+def _nice_step(raw: float) -> float:
+    """Round a bucket width up to 1, 2, 2.5 or 5 x 10^k so bucket edges are readable."""
+    import math
+
+    exp = 10 ** math.floor(math.log10(raw))
+    for m in (1, 2, 2.5, 5, 10):
+        if raw <= m * exp:
+            return m * exp
+    return 10 * exp
+
+
+def salary_histogram(values: list[float], max_bins: int = 8) -> list[dict]:
+    """Equal-width buckets with 'nice' edges covering all salaries (computed here, not in the UI)."""
+    if not values:
+        return []
+    lo, hi = min(values), max(values)
+    if lo == hi:
+        return [{"lo": round(lo, 2), "hi": round(hi, 2), "count": len(values)}]
+    step = _nice_step((hi - lo) / max_bins)
+    start = (lo // step) * step
+    edges = []
+    edge = start
+    while edge <= hi:
+        edges.append(edge)
+        edge += step
+    buckets = [{"lo": e, "hi": e + step, "count": 0} for e in edges]
+    for v in values:
+        idx = min(int((v - start) // step), len(buckets) - 1)
+        buckets[idx]["count"] += 1
+    return buckets
 
 
 def pick_currency(requested: str | None, country_default: str | None, postings: list[Posting]) -> str:

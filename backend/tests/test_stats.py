@@ -211,3 +211,17 @@ def test_keyword_skills_case_sensitive_words():
     assert "Go" not in keyword_skills("We go to market fast and excel at teamwork")
     assert "Excel" not in keyword_skills("You will excel in this role")
     assert {"Go", "Excel"} <= set(keyword_skills("Backend in Go; reporting in Excel"))
+
+
+def test_salary_histogram_and_age_buckets():
+    from app.stats import salary_histogram
+
+    h = salary_histogram([410_000, 600_000, 820_000, 1_150_000, 1_900_000])
+    assert sum(b["count"] for b in h) == 5 and h[0]["lo"] <= 410_000 and h[-1]["hi"] > 1_900_000
+    widths = {round(b["hi"] - b["lo"]) for b in h}
+    assert len(widths) == 1 and widths.pop() in (200_000, 250_000)  # one 'nice' width
+    assert salary_histogram([]) == [] and salary_histogram([5, 5])[0]["count"] == 2
+    st = salary_stats([P(salary=f"₹{x} LPA") for x in (6, 8, 10, 12, 14)], "INR")
+    assert sum(b["count"] for b in st.histogram) == 5
+    r = recency_stats([P(days=d) for d in (0, 3, 10, 20, 45, 90)], as_of=NOW)
+    assert [b["count"] for b in r.age_buckets] == [2, 1, 1, 1, 1]

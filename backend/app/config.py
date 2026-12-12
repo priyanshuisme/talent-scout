@@ -64,7 +64,8 @@ class Settings(BaseSettings):
     user_id: str = "default"
 
     # --- Server ---
-    frontend_origin: str = "http://localhost:5173"
+    frontend_origin: str = "http://localhost:5173"  # comma-separated list allowed
+    frontend_origin_regex: str = ""  # e.g. https://talent-scout-.*\.vercel\.app for Vercel preview URLs
 
     @property
     def source_chain(self) -> list[str]:
