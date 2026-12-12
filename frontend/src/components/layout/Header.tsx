@@ -16,7 +16,8 @@ interface HeaderProps {
 }
 
 export function Header({ theme, onToggleTheme, online, health, budget, onHome, onToggleHistory, historyCount }: HeaderProps) {
-  const live = health?.live_api && health.jobs_sources.some((s) => s !== 'fixture')
+  const realSource = !!health?.jobs_sources.some((s) => s !== 'fixture')
+  const live = !!health?.live_api && realSource
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur">
       {/* subtle brand gradient hairline */}
@@ -33,7 +34,7 @@ export function Header({ theme, onToggleTheme, online, health, budget, onHome, o
         </button>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          <StatusPill online={online} live={!!live} />
+          <StatusPill online={online} live={live} cachedOnly={realSource && !live} />
           {budget && live && (
             <span
               className="hidden md:inline"
@@ -65,8 +66,16 @@ export function Header({ theme, onToggleTheme, online, health, budget, onHome, o
   )
 }
 
-function StatusPill({ online, live }: { online: boolean | null; live: boolean }) {
+/** Data mode: live job-board calls, real data from the cache only (live calls blocked), or synthetic fixtures. */
+function StatusPill({ online, live, cachedOnly }: { online: boolean | null; live: boolean; cachedOnly: boolean }) {
   if (online === null) return null
   if (!online) return <Badge tone="danger" dot>API offline</Badge>
-  return live ? <Badge tone="success" dot>Live data</Badge> : <Badge tone="warning" dot>Offline fixtures</Badge>
+  if (live) return <Badge tone="success" dot>Live data</Badge>
+  if (cachedOnly)
+    return (
+      <span title="Real job-board data from the response cache; new searches are blocked (ALLOW_LIVE_API=0)">
+        <Badge tone="info" dot>Cached data</Badge>
+      </span>
+    )
+  return <Badge tone="warning" dot>Offline fixtures</Badge>
 }

@@ -21,7 +21,7 @@ export function SalaryChart({ salary, dark }: { salary?: SalaryStats; dark: bool
         <>
           <div className="h-60">
             <ResponsiveContainer>
-              <BarChart data={data} margin={{ top: 22, right: 8, left: -12, bottom: 0 }}>
+              <BarChart data={data} margin={{ top: 36, right: 8, left: -12, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke={t.grid} />
                 <XAxis dataKey="mid" type="number" domain={[data[0].lo, data[data.length - 1].hi]} tickFormatter={(v) => formatMoneyShort(v, salary.currency)}
                   tick={axisTick(t)} axisLine={false} tickLine={false} scale="linear" />
@@ -36,10 +36,10 @@ export function SalaryChart({ salary, dark }: { salary?: SalaryStats; dark: bool
                   <LabelList dataKey="count" position="top" style={{ fontSize: 10, fill: t.axis, fontVariantNumeric: 'tabular-nums' }}
                     formatter={(v: unknown) => (Number(v) > 0 ? String(v) : '')} />
                 </Bar>
-                {/* Labels are staggered (median above the plot, P25 inside-left, P75 inside-right) so they never collide. */}
-                {salary.p25 != null && <ReferenceLine x={salary.p25} stroke={t.axis} strokeDasharray="2 3" label={{ value: 'P25', position: 'insideTopRight', fontSize: 10, fill: t.axis }} />}
-                {salary.median != null && <ReferenceLine x={salary.median} stroke={t.median} strokeWidth={2} label={{ value: 'Median', position: 'top', fontSize: 10, fill: t.text, fontWeight: 600 }} />}
-                {salary.p75 != null && <ReferenceLine x={salary.p75} stroke={t.axis} strokeDasharray="6 3" label={{ value: 'P75', position: 'insideTopLeft', fontSize: 10, fill: t.axis }} />}
+                {/* All three labels sit ABOVE the plot (never over bar value labels): median on a higher row, P25/P75 lower. */}
+                {salary.p25 != null && <ReferenceLine x={salary.p25} stroke={t.axis} strokeDasharray="2 3" label={{ value: 'P25', position: 'top', offset: 4, fontSize: 10, fill: t.axis }} />}
+                {salary.median != null && <ReferenceLine x={salary.median} stroke={t.median} strokeWidth={2} label={{ value: 'Median', position: 'top', offset: 18, fontSize: 10, fill: t.text, fontWeight: 600 }} />}
+                {salary.p75 != null && <ReferenceLine x={salary.p75} stroke={t.axis} strokeDasharray="6 3" label={{ value: 'P75', position: 'top', offset: 4, fontSize: 10, fill: t.axis }} />}
               </BarChart>
             </ResponsiveContainer>
           </div>

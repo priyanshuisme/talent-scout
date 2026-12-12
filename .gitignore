@@ -1,13 +1,26 @@
+# --- secrets: never commit keys (templates are allowed)
 .env
+.env.*
 *.env.local
-backend/.cache/
-__pycache__/
-.venv/
-node_modules/
-dist/
-.DS_Store
+!.env.example
+
+# --- private assessment material
 SPEC.md
 *.pdf
+DEMO_SCRIPT.md
+
+# --- runtime data (checkpoints, preference store, API cache, daily budget counter)
+backend/.cache/
 *.sqlite
 *.sqlite-*
+
+# --- Python / Node build artefacts
+__pycache__/
+.venv/
 .pytest_cache/
+node_modules/
+dist/
+
+# --- editor / OS
+.vscode/
+.DS_Store
