@@ -54,7 +54,7 @@ class Settings(BaseSettings):
 
     # --- Persistence ---
     checkpointer: str = "memory"  # memory | sqlite
-    store: str = "memory"  # memory | sqlite
+    store: str = "sqlite"  # memory | sqlite (sqlite = preferences survive restarts)
     sqlite_path: Path = Field(default=BACKEND_DIR / ".cache" / "checkpoints.sqlite")
     store_sqlite_path: Path = Field(default=BACKEND_DIR / ".cache" / "store.sqlite")
     user_id: str = "default"

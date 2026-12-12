@@ -112,7 +112,7 @@ def test_fixture_provider_pagination_and_matching():
     f = FixtureProvider()
     p1 = f.search(SearchQuery(keywords="Data Analyst", location="Bengaluru"))
     p2 = f.search(SearchQuery(keywords="Data Analyst", location="Bengaluru", page=2))
-    assert p1.total_count == 260 and len(p1.postings) == 100 and len(p2.postings) == 100
+    assert p1.total_count == 416 and len(p1.postings) == 100 and len(p2.postings) == 100
     assert not {p.id for p in p1.postings} & {p.id for p in p2.postings}
     assert all(p.source == "fixture" for p in p1.postings)
     assert f.search(SearchQuery(keywords="Underwater Basket Weaver", location="Pune")).total_count == 0

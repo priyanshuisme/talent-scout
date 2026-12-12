@@ -3,7 +3,7 @@
     python scripts/generate_fixtures.py
 
 All companies are fictional. Six sets, each targeting an edge case from SPEC.md:
-  1. data_analyst_bangalore   260 postings -> >200 so analysis is split into parallel batches
+  1. data_analyst_bangalore   416 postings -> >200 so analysis is split into parallel batches
   2. niche_quantum_pune         3 postings -> too few: broaden twice then continue with a warning
   3. messy_marketing_mumbai    messy / missing / inconsistent salary strings
   4. hourly_warehouse_dallas   mostly hourly pay -> annualisation
@@ -27,7 +27,7 @@ SITES = ["naukri.com", "linkedin.com", "indeed.com", "foundit.in", "glassdoor.co
 US_SITES = ["indeed.com", "linkedin.com", "ziprecruiter.com", "glassdoor.com", "company site"]
 
 
-def _job(rng, idx, prefix, title, company, location, snippet, salary, sites, jtype="Full-time", max_age=60):
+def _job(rng, idx, prefix, title, company, location, snippet, salary, sites, jtype="Full-time", max_age=50):
     age = rng.triangular(0, max_age, 4)  # most postings are recent, a long tail is older
     updated = ANCHOR - timedelta(days=age, minutes=rng.randint(0, 1440))
     return {
@@ -80,8 +80,12 @@ def data_analyst_bangalore(rng):
         "Peepal Software", "Monsoon Media", "Vistaar Bank Tech", "Granite Cloud", "Helix EdTech",
         "Sahyadri Systems", "BlueKite Travel", "Neem Foods Online", "Arka Energy Analytics", "Zenith Gaming",
         "Cascade HR Tech", "Mango Leaf Ads", "Northstar Insurance Tech", "Prism Telecom", "Riverbend Pharma IT",
+        "Kestrel Capital Analytics", "Jasmine Hospitality Tech", "Deccan Freight", "Orchid Diagnostics",
+        "Silverline Retail", "Tulsi Agritech", "Copperleaf Energy", "Vega Satellite Data", "Anchor Mutual",
+        "Lotus Learning", "Marigold Commerce", "Ironwood Manufacturing IT", "Pinecone SaaS", "Coral Payments",
+        "Basil Health", "Summit Consulting India",
     ]
-    weights = [14, 12, 10, 9, 9, 8, 8, 7, 6, 6] + [3] * 15  # a few employers hire a lot
+    weights = [14, 12, 10, 9, 9, 8, 8, 7, 6, 6] + [3] * 31  # a few employers hire a lot
     locs = ["Bangalore", "Bengaluru", "Bangalore, Karnataka", "Bengaluru, Karnataka", "Whitefield, Bangalore"]
     skills = [
         "SQL", "Postgres", "PostgreSQL", "MySQL", "Python", "pandas", "Power BI", "PowerBI", "Tableau",
@@ -99,19 +103,27 @@ def data_analyst_bangalore(rng):
     ]
     title_list = [t for t, w in titles for _ in range(w)]
     jobs = []
-    for i in range(248):
+    used: set[tuple[str, str, str]] = set()  # distinct ads only; duplicates are added explicitly below
+    i = 0
+    while i < 400:
         title = rng.choice(title_list)
         senior = "Senior" in title or "Lead" in title
         sal = rng.choice(salaries)()
         if senior and "LPA" in sal:
             sal = f"₹{(lo := rng.randint(14, 22))}-{lo + rng.randint(3, 8)} LPA"
         company = rng.choices(companies, weights=weights)[0]
-        jobs.append(_job(rng, i, 91, title, company, rng.choice(locs),
+        loc = rng.choice(locs)
+        key = (title, company, "whitefield" if "Whitefield" in loc else "bangalore")
+        if key in used:
+            continue
+        used.add(key)
+        jobs.append(_job(rng, i, 91, title, company, loc,
                          _snippet(rng, f"{company} is hiring a {title} to turn data into decisions.", skills),
                          sal, SITES))
+        i += 1
     # 12 exact/near duplicates (same job syndicated on two boards)
-    for k, src in enumerate(rng.sample(jobs, 12)):
-        dup = dict(src, id=int(f"91{248 + k:05d}"), source=rng.choice(SITES), title=src["title"].upper()
+    for k, src in enumerate(rng.sample(jobs, 16)):
+        dup = dict(src, id=int(f"91{400 + k:05d}"), source=rng.choice(SITES), title=src["title"].upper()
                    if k % 3 == 0 else src["title"] + " ")
         jobs.append(dup)
     rng.shuffle(jobs)
@@ -200,14 +212,16 @@ def hourly_warehouse_dallas(rng):
 def duplicates_pm_hyderabad(rng):
     titles = ["Product Manager", "Senior Product Manager", "Associate Product Manager", "Product Manager - Payments",
               "Technical Product Manager"]
-    companies = ["Charminar Tech", "Hitech City Labs", "Golconda Payments", "Deccan SaaS", "Banjara Health"]
+    companies = ["Charminar Tech", "Hitech City Labs", "Golconda Payments", "Deccan SaaS", "Banjara Health",
+                 "Gachibowli Games", "Madhapur Mobility", "Kondapur Commerce", "Jubilee Insurtech", "Secunderabad Logistics",
+                 "Necklace Road Media", "Hussain Sagar Analytics"]
     skills = ["roadmapping", "PRDs", "SQL", "A/B testing", "Jira", "stakeholder management", "user research",
               "agile", "Scrum", "analytics"]
     uniques = []
-    for i in range(50):
-        t, c = rng.choice(titles), rng.choice(companies)
+    combos = rng.sample([(t, c) for t in titles for c in companies], 50)  # 50 genuinely different jobs
+    for i, (t, c) in enumerate(combos):
         sal = rng.choice(["", "", f"₹{(lo := rng.randint(18, 35))}-{lo + rng.randint(5, 12)} LPA"])
-        uniques.append(_job(rng, i, 95, t, c, rng.choice(["Hyderabad", "Hyderabad, Telangana"]),
+        uniques.append(_job(rng, i, 95, t, c, "Hyderabad",
                             _snippet(rng, f"{c} is looking for a {t}.", skills), sal, SITES))
     dups = []
     for k in range(34):
@@ -215,7 +229,7 @@ def duplicates_pm_hyderabad(rng):
         variant = [src["title"].lower(), f"  {src['title']}  ", src["title"].upper(), src["title"]][k % 4]
         company = [src["company"], src["company"].upper(), f"{src['company']} ", src["company"].lower()][(k // 4) % 4]
         dups.append(dict(src, id=int(f"95{50 + k:05d}"), title=variant, company=company,
-                         source=rng.choice(SITES), location=src["location"]))
+                         source=rng.choice(SITES), location=rng.choice(["Hyderabad", "Hyderabad, Telangana"])))
     jobs = uniques + dups
     rng.shuffle(jobs)
     _write("duplicates_pm_hyderabad",
@@ -240,16 +254,21 @@ def ambiguous_engineer_texas(rng):
                   ["PLC", "AutoCAD", "Six Sigma", "SCADA", "troubleshooting", "MATLAB"], (65, 110)),
     }
     mix = ["software"] * 5 + ["civil"] * 3 + ["mechanical"] * 3 + ["other"] * 2
-    companies = ["Alamo Software", "Gulf Coast Energy Tech", "Austin Cloudworks", "Brazos Infrastructure",
-                 "Permian Process Systems", "Hill Country Robotics", "Bayou Engineering Group", "Trinity Civil Partners",
-                 "Longhorn Aerospace", "Galveston Marine Systems", "Pecos Power", "SixthStreet Apps"]
+    companies_by_family = {
+        "software": ["Alamo Software", "Austin Cloudworks", "SixthStreet Apps", "Hill Country Robotics",
+                     "Longhorn Aerospace", "Lone Star Payments", "Riverwalk Health Tech"],
+        "civil": ["Brazos Infrastructure", "Trinity Civil Partners", "Bayou Engineering Group", "Gulf Coast Energy Tech"],
+        "mechanical": ["Longhorn Aerospace", "Hill Country Robotics", "Galveston Marine Systems", "Permian Process Systems",
+                       "Bayou Engineering Group"],
+        "other": ["Pecos Power", "Permian Process Systems", "Gulf Coast Energy Tech", "Galveston Marine Systems"],
+    }
     cities = ["Houston, TX", "Dallas, TX", "Austin, TX", "San Antonio, TX", "Fort Worth, TX", "Plano, TX",
               "Austin, Texas", "Houston, Texas"]
     jobs = []
     for i in range(130):
         fam = rng.choice(mix)
         titles, skills, (lo_k, hi_k) = families[fam]
-        t, c = rng.choice(titles), rng.choice(companies)
+        t, c = rng.choice(titles), rng.choice(companies_by_family[fam])
         r = rng.random()
         if r < 0.40:
             sal = ""

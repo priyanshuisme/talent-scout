@@ -1,0 +1,104 @@
+"""Nodes: analyse_batch (runs in PARALLEL via the Send API) and merge_analysis (reduce)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from langchain_core.messages import HumanMessage, SystemMessage
+from langgraph.types import Send
+
+from app.config import get_settings
+from app.llm import structured_call
+from app.models import SkillExtraction
+from app.prompts import SKILLS_SYSTEM, SKILLS_USER
+from app.skills import canonical_skill, count_skills, keyword_skills
+from app.state import BatchInput, ScoutState
+from app.stats import batch, hiring_outlook, market_stats
+from app.tools.providers.base import Posting
+
+TOP_SKILLS = 15
+
+
+def relevant_postings(state: ScoutState) -> list[dict[str, Any]]:
+    """The postings that passed relevance + date filters, in fetch order."""
+    ids = set(state.get("relevant_ids", []))
+    return [p for p in state.get("postings", []) if p["id"] in ids]
+
+
+def dispatch_batches(state: ScoutState) -> list[Send]:
+    """Fan-out: one `Send("analyse_batch", ...)` per batch.
+
+    Up to BATCH_THRESHOLD (200) postings go in ONE batch; above that they are split into
+    batches of BATCH_SIZE (100) to keep each LLM call well inside its context window.
+    LangGraph runs all Send targets of a step in parallel.
+    """
+    s = get_settings()
+    rel = relevant_postings(state)
+    chunks = batch(rel, s.batch_size) if len(rel) > s.batch_threshold else [rel]
+    role = state["request"]["role"]
+    return [
+        Send("analyse_batch", BatchInput(batch_id=i, n_batches=len(chunks), role=role, postings=chunk))
+        for i, chunk in enumerate(chunks)
+    ]
+
+
+def analyse_batch(inp: BatchInput) -> dict[str, Any]:
+    """Extract skills for ONE batch of postings (one parallel branch).
+
+    The LLM returns skills per posting_id (structured output). Ids not in this batch are
+    ignored; postings the LLM skipped get the keyword extractor. Results are appended to
+    `batch_results` (operator.add reducer), so parallel branches never overwrite each other.
+    """
+    postings = inp["postings"]
+    if not postings:
+        return {"batch_results": [{"batch_id": inp["batch_id"], "skills_by_posting": {}, "method": "empty", "n_postings": 0}]}
+    lines = "\n".join(f"{p['id']} | {p['title']} | {(p.get('snippet') or '')[:400]}" for p in postings)
+    messages = [SystemMessage(SKILLS_SYSTEM), HumanMessage(SKILLS_USER.format(role=inp["role"], postings=lines))]
+    out, notes = structured_call(SkillExtraction, messages, task=f"analyse_batch[{inp['batch_id']}]")
+
+    ids = {p["id"] for p in postings}
+    skills: dict[str, list[str]] = {}
+    if out is not None:
+        for item in out.items:
+            if item.posting_id in ids:
+                skills[item.posting_id] = [c for s in item.skills if (c := canonical_skill(s))]
+    missing = [p for p in postings if p["id"] not in skills]
+    for p in missing:
+        skills[p["id"]] = keyword_skills(f"{p['title']} {p.get('snippet') or ''}")
+    if out is not None and missing:
+        notes.append(f"analyse_batch[{inp['batch_id']}]: LLM skipped {len(missing)} postings; used keyword extraction for them")
+    method = "llm" if out is not None and not missing else ("mixed" if out is not None else "keyword")
+    return {
+        "batch_results": [
+            {"batch_id": inp["batch_id"], "skills_by_posting": skills, "method": method, "n_postings": len(postings)}
+        ],
+        "llm_notes": notes,
+    }
+
+
+def merge_analysis(state: ScoutState) -> dict[str, Any]:
+    """REDUCE step: merge all batch results and compute every number in plain Python.
+
+    Skills are counted once per posting across ALL batches (so a skill split across batches
+    is merged correctly), then stats.py computes demand, recency, employers and pay in one
+    currency per year, and the rule-based hiring outlook.
+    """
+    results = sorted(state.get("batch_results", []), key=lambda r: r["batch_id"])
+    skills_by_posting: dict[str, list[str]] = {}
+    for r in results:
+        skills_by_posting.update(r["skills_by_posting"])
+
+    rel = [Posting.model_validate(p) for p in relevant_postings(state)]
+    currency = state["request"].get("currency") or "USD"
+    st = market_stats(rel, currency)
+    st.n_fetched = state.get("n_fetched", 0)
+    st.n_duplicates_removed = state.get("n_duplicates_removed", 0)
+    st.n_unique = len(state.get("postings", []))
+    st.top_skills = count_skills(skills_by_posting)[:TOP_SKILLS]
+    st.n_postings_with_skills = sum(1 for v in skills_by_posting.values() if v)
+    label, signals = hiring_outlook(st)
+    methods = sorted({r["method"] for r in results})
+    return {
+        "stats": st.model_dump(mode="json"),
+        "outlook": {"label": label, "signals": signals, "skill_methods": methods, "n_batches": len(results)},
+    }

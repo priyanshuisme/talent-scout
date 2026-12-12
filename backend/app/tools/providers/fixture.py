@@ -5,7 +5,7 @@ Fixture files live in backend/fixtures/*.json and use the Jooble response shape 
 
     {"meta": {"name": "...", "keywords": ["data analyst", ...], "location": "bangalore",
               "country": "IN", "synthetic": true},
-     "totalCount": 260, "jobs": [ {Jooble-shaped job}, ... ]}
+     "totalCount": 416, "jobs": [ {Jooble-shaped job}, ... ]}
 
 Matching: pick the fixture whose location matches the query and whose keywords share the
 most words with the query; then rank its jobs by title overlap with the query keywords and

@@ -44,9 +44,18 @@ def title_tokens(title: str | None) -> set[str]:
     return {t for t in norm_text(title).split() if t not in _SENIORITY}
 
 
+CITY_ALIASES = {"bengaluru": "bangalore", "gurugram": "gurgaon", "bombay": "mumbai", "new delhi": "delhi", "nyc": "new york"}
+
+
+def norm_location(loc: str | None) -> str:
+    """City part only, with aliases: 'Bengaluru, Karnataka' == 'Bangalore' and 'Austin, TX' == 'Austin, Texas'."""
+    city = norm_text((loc or "").split(",")[0])
+    return CITY_ALIASES.get(city, city)
+
+
 def dedupe_key(p: Posting) -> tuple[str, str, str]:
-    """Postings syndicated across boards share title + company + location (case/space-insensitive)."""
-    return (norm_text(p.title), norm_text(p.company), norm_text(p.location))
+    """Postings syndicated across boards share title + company + location (case/space/alias-insensitive)."""
+    return (norm_text(p.title), norm_text(p.company), norm_location(p.location))
 
 
 def dedupe(postings: Iterable[Posting]) -> tuple[list[Posting], int]:

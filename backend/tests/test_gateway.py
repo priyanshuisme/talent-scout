@@ -158,5 +158,5 @@ def test_budget_file_resets_on_new_day(live_on):
 def test_tool_wraps_gateway():
     tool = make_search_jobs_tool(JobsGateway([FixtureProvider()]))
     out = tool.invoke({"keywords": "Data Analyst", "location": "Bangalore", "page": 1})
-    assert out["provider"] == "fixture" and len(out["postings"]) == 100 and out["total_count"] == 260
+    assert out["provider"] == "fixture" and len(out["postings"]) == 100 and out["total_count"] == 416
     assert tool.name == "search_jobs" and "page" in tool.args
