@@ -4,30 +4,30 @@
     "questions": [
       {
         "id": "role_discipline",
-        "question": "What kind of engineering discipline are you hiring for?",
-        "why": "Different engineering fields have completely different skill requirements and pay rates.",
+        "question": "What type of engineering role are you hiring for?",
+        "why": "Different engineering disciplines have completely different pay scales and skill sets.",
         "options": [
           "Software Engineer",
-          "Civil Engineer",
           "Mechanical Engineer",
+          "Civil Engineer",
           "Electrical Engineer"
         ]
       },
       {
         "id": "location_scope",
-        "question": "Which city or metro area in Texas are you targeting?",
-        "why": "Job markets and salary benchmarks vary significantly across Texas cities.",
+        "question": "Which city or metro area in Texas would you like to search?",
+        "why": "Texas contains several distinct metropolitan job markets with different local pay trends.",
         "options": [
           "Austin, TX",
           "Dallas-Fort Worth, TX",
           "Houston, TX",
-          "All of Texas"
+          "Whole state of Texas"
         ]
       }
     ],
     "answers": {
-      "role_discipline": "Software Engineer in Austin, TX",
-      "location_scope": "Software Engineer in Austin, TX"
+      "role_discipline": "Software Engineer",
+      "location_scope": "Austin, TX"
     }
   }
 ]

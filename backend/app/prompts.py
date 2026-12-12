@@ -18,6 +18,8 @@ Seniority and work mode are optional: never ask about them unless they are essen
 
 If not clear, ask 1-3 short, targeted questions (only the ones whose answer changes the search) and offer 2-4 options each.
 Always fill resolved_role / resolved_location with your best current interpretation, using the user's answers if any.
+`assumptions` lists only interpretations you had to MAKE (e.g. "Engineer = software engineer"). Leave it empty when the
+user stated something explicitly; never restate the request ("Role is X as specified" is not an assumption).
 If the user's answers are vague ("not sure", "any", "whatever"), do NOT ask the same thing again: pick the most \
 common interpretation, set is_clear=true and record it in `assumptions`."""
 

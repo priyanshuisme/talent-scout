@@ -52,7 +52,8 @@ class ClarityCheck(BaseModel):
     resolved_location: str = Field(description="Best location given everything known so far")
     resolved_seniority: str | None = Field(default=None, description="Seniority if stated or answered")
     assumptions: list[str] = Field(
-        default_factory=list, description="Assumptions made to resolve the request (e.g. 'Engineer = software')"
+        default_factory=list,
+        description="Only interpretations you had to make (e.g. 'Engineer = software'); empty if the user was explicit",
     )
 
     @field_validator("questions")

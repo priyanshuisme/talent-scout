@@ -1,47 +1,47 @@
 {
   "role": "Data Analyst",
   "location": "Bangalore",
-  "generated_at": "2026-12-12T11:55:13.569880Z",
-  "summary": "The talent market for Data Analyst roles in Bangalore shows robust demand with 212 relevant postings and 172 posted in the last 30 days. Median advertised pay sits at ₹7.0 L per year with a competitive hiring landscape.",
+  "generated_at": "2026-12-12T13:33:50.722188Z",
+  "summary": "The Bangalore talent market for Data Analyst shows competitive hiring activity with 212 relevant postings from 174 distinct employers. Median advertised pay sits at ₹7.0 L per year, though only 8% of roles disclose salary details. With active recruitment and recent listings, employers face a dynamic hiring environment.",
   "insights": [
     {
-      "text": "A high volume of 212 relevant Data Analyst postings were found in Bangalore, with 172 of 212 dated postings posted in the last 30 days.",
+      "text": "Out of 212 relevant Data Analyst postings found in Bangalore, 172 were posted in the last 30 days.",
       "confidence": "High",
       "n_postings": 212,
       "topic": "demand"
     },
     {
-      "text": "Median advertised pay is ₹7.0 L per year, with the middle 50% ranging from ₹4.6 L to ₹12.1 L across 18 postings that state pay.",
+      "text": "The median advertised pay is ₹7.0 L per year with a middle 50% range of ₹4.6 L - ₹12.1 L based on 18 postings.",
       "confidence": "Medium",
       "n_postings": 18,
       "topic": "compensation"
     },
     {
-      "text": "Only 8% of postings, specifically 18 of 212, disclose pay, so competitive salary transparency is limited.",
+      "text": "Only 8% of postings, representing 18 of 212, choose to disclose pay.",
       "confidence": "High",
       "n_postings": 212,
       "topic": "compensation"
     },
     {
-      "text": "Most requested skills include SQL at 13%, Power BI at 11%, Dashboards at 9%, Python at 7%, and Data visualisation at 3% of 212 postings.",
+      "text": "Key skills to target in candidate screens include SQL at 13%, Power BI at 11%, Dashboards at 9%, Python at 7%, and Data visualisation at 3% of 212 postings.",
       "confidence": "Medium",
       "n_postings": 212,
       "topic": "skills"
     },
     {
-      "text": "Top hiring employers include Airbus with 5, Capco with 4, and Eurofins with 4 across 174 employers, where the top 5 employers account for 9% of postings.",
+      "text": "Top hiring employers include Airbus with 5, Capco with 4, and Eurofins with 4 openings across 174 employers.",
       "confidence": "High",
       "n_postings": 212,
       "topic": "employers"
     },
     {
-      "text": "The median posting is 10.5 days old, and 75 were posted in the last 7 days indicating active applicant flow.",
+      "text": "The median posting is 10.6 days old with 75 posted in the last 7 days.",
       "confidence": "High",
       "n_postings": 212,
       "topic": "recency"
     },
     {
-      "text": "Note that pay data has caveats where 2 hourly or monthly rates were annualised and 1 salary was converted to INR at static 2026-11 FX rates.",
+      "text": "Pay data includes 2 hourly or monthly rates annualised and 1 salary converted to INR at static 2026-11 FX rates.",
       "confidence": "Medium",
       "n_postings": 18,
       "topic": "data"
@@ -80,22 +80,10 @@
     "plan_edited_by_user": false,
     "analysis_batches": 3,
     "llm_fallbacks": [
-      "check_clarity: gemini:gemini-3.5-flash failed (attempt 1): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
-      "check_clarity: succeeded with gemini:gemini-3.5-flash (attempt 2)",
-      "plan_search: gemini:gemini-3.5-flash failed (attempt 1): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
-      "plan_search: gemini:gemini-3.5-flash failed (attempt 2): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
-      "plan_search: succeeded with gemini:gemini-3.5-flash-lite (attempt 1)",
-      "fetch_postings: gemini:gemini-3.5-flash failed (attempt 1): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
-      "fetch_postings: gemini:gemini-3.5-flash failed (attempt 2): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
-      "analyse_batch[1]: gemini:gemini-3.5-flash failed (attempt 1): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
-      "analyse_batch[1]: gemini:gemini-3.5-flash failed (attempt 2): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
-      "analyse_batch[1]: succeeded with gemini:gemini-3.5-flash-lite (attempt 1)",
-      "analyse_batch[2]: gemini:gemini-3.5-flash failed (attempt 1): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
-      "analyse_batch[2]: gemini:gemini-3.5-flash failed (attempt 2): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
-      "analyse_batch[2]: succeeded with gemini:gemini-3.5-flash-lite (attempt 1)",
-      "write_brief: gemini:gemini-3.5-flash failed (attempt 1): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
-      "write_brief: gemini:gemini-3.5-flash failed (attempt 2): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
-      "write_brief: succeeded with gemini:gemini-3.5-flash-lite (attempt 1)"
+      "fetch_postings: gemini:gemini-3.5-flash-lite failed (attempt 1): 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, hea",
+      "fetch_postings: succeeded with gemini:gemini-3.5-flash-lite (attempt 2)",
+      "analyse_batch[2]: gemini:gemini-3.5-flash-lite failed (attempt 1): 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, hea",
+      "analyse_batch[2]: succeeded with gemini:gemini-3.5-flash-lite (attempt 2)"
     ]
   },
   "evidence": {
@@ -147,23 +135,47 @@
           2
         ]
       ],
-      "top5_employer_share": 0.09,
+      "top5_employer_share": 0.08962264150943396,
+      "top5_employer_count": 19,
+      "n_with_company": 212,
       "recency": {
         "n_with_date": 212,
         "last_7_days": 75,
         "last_30_days": 172,
         "older_than_30_days": 40,
-        "share_last_30_days": 0.811,
-        "median_age_days": 10.5,
+        "share_last_30_days": 0.8113207547169812,
+        "median_age_days": 10.6,
         "newest": "2026-12-12T11:53:56.043855Z",
-        "oldest": "2026-10-13T18:50:48.055848Z"
+        "oldest": "2026-10-13T18:50:48.055848Z",
+        "age_buckets": [
+          {
+            "label": "0-7 days",
+            "count": 75
+          },
+          {
+            "label": "8-14 days",
+            "count": 54
+          },
+          {
+            "label": "15-30 days",
+            "count": 43
+          },
+          {
+            "label": "31-60 days",
+            "count": 40
+          },
+          {
+            "label": "60+ days",
+            "count": 0
+          }
+        ]
       },
       "salary": {
         "currency": "INR",
         "period": "year",
         "n_postings": 212,
         "n_disclosed": 18,
-        "disclosure_share": 0.085,
+        "disclosure_share": 0.08490566037735849,
         "median": 705000.0,
         "p25": 457500.0,
         "p75": 1206250.0,
@@ -173,7 +185,49 @@
         "n_converted": 1,
         "n_hourly_or_monthly": 2,
         "n_excluded": 0,
-        "fx_date": "2026-11"
+        "fx_date": "2026-11",
+        "histogram": [
+          {
+            "lo": 250000.0,
+            "hi": 500000.0,
+            "count": 7
+          },
+          {
+            "lo": 500000.0,
+            "hi": 750000.0,
+            "count": 3
+          },
+          {
+            "lo": 750000.0,
+            "hi": 1000000.0,
+            "count": 3
+          },
+          {
+            "lo": 1000000.0,
+            "hi": 1250000.0,
+            "count": 0
+          },
+          {
+            "lo": 1250000.0,
+            "hi": 1500000.0,
+            "count": 1
+          },
+          {
+            "lo": 1500000.0,
+            "hi": 1750000.0,
+            "count": 1
+          },
+          {
+            "lo": 1750000.0,
+            "hi": 2000000.0,
+            "count": 1
+          },
+          {
+            "lo": 2000000.0,
+            "hi": 2250000.0,
+            "count": 2
+          }
+        ]
       },
       "top_skills": [
         [
@@ -194,7 +248,7 @@
         ],
         [
           "Data visualisation",
-          7
+          6
         ],
         [
           "Excel",
@@ -207,18 +261,6 @@
         [
           "Tableau",
           6
-        ],
-        [
-          "Business Intelligence",
-          5
-        ],
-        [
-          "Data Governance",
-          5
-        ],
-        [
-          "Data Warehousing",
-          5
         ],
         [
           "DAX",
@@ -235,9 +277,21 @@
         [
           "CRM",
           4
+        ],
+        [
+          "Data analysis",
+          4
+        ],
+        [
+          "Power Query",
+          4
+        ],
+        [
+          "Snowflake",
+          4
         ]
       ],
-      "n_postings_with_skills": 105,
+      "n_postings_with_skills": 71,
       "sources": {
         "jooble": 212
       }
@@ -259,7 +313,7 @@
       "date_range_days": 60,
       "target_postings": 150,
       "pages_per_search": 2,
-      "rationale": "Searching for standard industry variations of Data Analyst roles in Bangalore to capture a comprehensive talent market snapshot."
+      "rationale": "These three variants capture the most common employer search terms for data analyst roles without introducing higher-level seniority."
     },
     "facts": [
       {
@@ -300,7 +354,7 @@
       {
         "id": "F6",
         "topic": "recency",
-        "statement": "The median posting is 10.5 days old; 75 were posted in the last 7 days.",
+        "statement": "The median posting is 10.6 days old; 75 were posted in the last 7 days.",
         "n": 212,
         "confidence": "High"
       },
