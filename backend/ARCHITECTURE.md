@@ -61,7 +61,7 @@ makes pausing possible. Values are plain JSON so any checkpointer can store them
 | **approve_plan** | **Pause #2.** Shows the plan before any budget is spent. Resume with `True` (approve) or edits. Edits are validated by Pydantic and clamped, and an invalid edit keeps the proposal with a warning |
 | **fetch_postings** | The LLM is **bound to the `search_jobs` @tool** and chooses the calls: page 1 for each variant, then page 2 where `total_count` justifies it. Args are validated against the plan (no invented titles). Any skipped variant is fetched deterministically. Then it collapses overlap by id, dedupes by title+company+location, filters for relevance, and sets `needs_more` / `retries_exhausted` |
 | **broaden_search** | Retry 1 widens the location (city → region → country) and doubles the date range. Retry 2 drops niche qualifiers from long titles. It never broadens to a one-word family title ("Engineer"), because that would be a different job |
-| **analyse_batch** | Runs once per batch, **in parallel**. LLM `SkillExtraction`: skills per posting_id, canonical names. Unknown ids are ignored, and skipped postings use the keyword extractor |
+| **analyse_batch** | Runs once per batch, **in parallel**. LLM `SkillExtraction`: skills per posting_id, canonical names, unknown ids ignored. Each posting's skills = LLM skills ∪ exact keyword mentions (on live data the LLM alone missed explicit mentions) |
 | **merge_analysis** | **Reduce.** Merges skills across batches and counts each skill **once per posting** (`skills.py` merges Postgres = PostgreSQL). `stats.py` computes demand, recency, employers, and salary (one currency, annual, median + IQR, disclosure share). Applies the outlook rule |
 | **write_brief** | Builds numbered **facts** from stats, each with n and a code-assigned confidence. The LLM writes only the prose (`BriefNarrative`). **Guard:** any sentence containing a number not present in its fact is replaced by the fact text. The outlook label comes from the rule, and the LLM only explains it. Renders JSON + Markdown |
 
@@ -95,11 +95,14 @@ LLM --tool call--> search_jobs (@tool) --> JobsGateway --> [cache?] --> provider
   → retry only retryable errors, max 2 with exponential backoff (1 s, 2 s) → next provider. It never raises.
   If everything fails it returns an empty `degraded` result, and the brief flags partial data.
 - `salary.py` parses free-text pay: ranges, `k`/lakh/LPA/crore, ₹/Rs/INR/$/£/€, Indian and European separators,
-  hour/day/week/month/year. Periods inferred from magnitude are flagged.
+  hour/day/week/month/year. When no period is stated it is inferred from magnitude, and it is flagged
+  only if the amount allows two readings ($200-$20k or ₹1k-₹10L per period).
+- Raw Jooble bodies are kept so `scripts/rebuild_cache.py` can re-apply parser fixes without new calls.
 
 ## LLM resilience (`app/llm.py`)
 Gemini primary → second Gemini model → Groq (if keyed). Each gets 2 attempts per call (the second covers
-malformed output). A model returning 404/401/403 is disabled for the process (circuit breaker). If all fail, the
+malformed output). A model returning 404/401/403 is disabled for the process (circuit breaker). 429/5xx
+are never treated as fatal, only retried and then failed over. If all fail, the
 node's deterministic heuristic (`heuristics.py`) returns the same Pydantic schema, so nodes don't care which
 path ran. Every retry and fallback is listed in the brief's run notes.
 

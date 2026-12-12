@@ -5,7 +5,10 @@ that alone: every skill name passes through `canonical_skill`, which merges know
 ("Postgres" = "PostgreSQL", "MS Excel" = "Excel", "PowerBI" = "Power BI"), and counting is
 done here, once per posting (a posting that says "SQL" three times counts once).
 
-`keyword_skills` is the offline fallback extractor used when no LLM is available.
+`keyword_skills` finds exact mentions of known skills. It is the offline fallback when no
+LLM is available, and it is also UNIONED with the LLM's output per posting: on real Jooble
+snippets the LLM alone missed many explicit mentions (e.g. Java), while exact matches are
+high-precision. Both sources still count once per posting.
 """
 
 from __future__ import annotations
@@ -76,12 +79,17 @@ def count_skills(per_posting: dict[str, list[str]]) -> list[tuple[str, int]]:
     return sorted(counter.items(), key=lambda kv: (-kv[1], kv[0].lower()))
 
 
+# Variants that are also ordinary words ("go to market", "excel at", "ts") only count when
+# written exactly like the tool name.
+CASE_SENSITIVE = {"go": "Go", "excel": "Excel", "ts": "TS", "js": "JS", "sem": "SEM", "stats": "Stats", "node": "Node"}
+
 # Longest variants first so "advanced excel" wins over "excel", "power bi" over "r".
-_VOCAB = sorted(SKILL_ALIASES, key=len, reverse=True)
+_VOCAB = sorted((v for v in SKILL_ALIASES if v not in CASE_SENSITIVE and len(v) > 1), key=len, reverse=True)
 _VOCAB_RE = re.compile(
-    r"(?<![a-z0-9+#/])(" + "|".join(re.escape(v) for v in _VOCAB if len(v) > 1) + r")(?![a-z0-9+#])",
+    r"(?<![a-z0-9+#/])(" + "|".join(re.escape(v) for v in _VOCAB) + r")(?![a-z0-9+#])",
     re.IGNORECASE,
 )
+_CASED_RE = re.compile(r"(?<![A-Za-z0-9+#/])(" + "|".join(re.escape(v) for v in CASE_SENSITIVE.values()) + r")(?![A-Za-z0-9+#])")
 # Single-letter languages ("R", "C") only count when written as a standalone capital letter.
 _SINGLE_R = re.compile(r"(?<![A-Za-z0-9])R(?![A-Za-z0-9&])")
 
@@ -89,6 +97,7 @@ _SINGLE_R = re.compile(r"(?<![A-Za-z0-9])R(?![A-Za-z0-9&])")
 def keyword_skills(text: str) -> list[str]:
     """Offline extractor: known skill variants found in the text, canonicalised and unique."""
     found = {SKILL_ALIASES[m.group(1).lower()] for m in _VOCAB_RE.finditer(text or "")}
+    found |= {SKILL_ALIASES[m.group(1).lower()] for m in _CASED_RE.finditer(text or "")}
     if _SINGLE_R.search(text or ""):
         found.add("R")
     return sorted(found)

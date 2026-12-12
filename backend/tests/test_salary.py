@@ -17,19 +17,21 @@ from app.salary import annualise, convert_currency, format_money, infer_period, 
         ("₹9.5 - 14 lakh p.a.", None, (950000, 1400000, "INR", "year", False)),
         ("Rs. 5.5 - 10 Lacs P.A.", None, (550000, 1000000, "INR", "year", False)),
         ("Rs. 1.5 lakh - 2 lakh per month", None, (150000, 200000, "INR", "month", False)),
-        ("INR 1.2 Cr", None, (12000000, 12000000, "INR", "year", True)),
+        ("INR 1.2 Cr", None, (12000000, 12000000, "INR", "year", False)),  # unstated but unambiguous
         ("₹ 65,000/month", None, (65000, 65000, "INR", "month", False)),
         ("₹80000", None, (80000, 80000, "INR", "month", True)),  # magnitude => monthly
-        ("12,00,000", "INR", (1200000, 1200000, "INR", "year", True)),  # currency from country
+        ("12,00,000", "INR", (1200000, 1200000, "INR", "year", False)),  # currency from country
         ("50k-70k per month", "INR", (50000, 70000, "INR", "month", False)),
         ("$40 an hour", None, (40, 40, "USD", "hour", False)),
         ("$17.50 - $21.00 per hour", None, (17.5, 21, "USD", "hour", False)),
         ("$19/hr", None, (19, 19, "USD", "hour", False)),
         ("$37,000 - $46,000 a year", None, (37000, 46000, "USD", "year", False)),
         ("$3,200 a month", None, (3200, 3200, "USD", "month", False)),
-        ("$40k-60k", None, (40000, 60000, "USD", "year", True)),
+        ("$40k-60k", None, (40000, 60000, "USD", "year", False)),  # $60k/month is implausible
         ("17,600 UAH", None, (17600, 17600, "UAH", "month", True)),
-        ("€45.000 - €55.000", None, (45000, 55000, "EUR", "year", True)),  # European thousands
+        ("€45.000 - €55.000", None, (45000, 55000, "EUR", "year", False)),  # European thousands
+        ("₹5,00,000", None, (500000, 500000, "INR", "year", True)),  # ₹5L: monthly or annual? flagged
+        ("$5,000", None, (5000, 5000, "USD", "month", True)),  # ambiguous band
         ("£32,500 per annum", None, (32500, 32500, "GBP", "year", False)),
         ("C$ 80,000 yearly", None, (80000, 80000, "CAD", "year", False)),
         ("Up to $23 per hour", None, (23, 23, "USD", "hour", False)),
@@ -62,11 +64,13 @@ def test_reversed_range_is_normalised():
 
 
 def test_infer_period_thresholds():
-    assert infer_period(25, "USD") == "hour"
-    assert infer_period(4000, "USD") == "month"
-    assert infer_period(85000, "USD") == "year"
-    assert infer_period(45000, "INR") == "month"
-    assert infer_period(900000, "INR") == "year"
+    # (period, ambiguous): only the middle bands allow two plausible readings
+    assert infer_period(25, "USD") == ("hour", False)
+    assert infer_period(4000, "USD") == ("month", True)
+    assert infer_period(85000, "USD") == ("year", False)
+    assert infer_period(45000, "INR") == ("month", True)
+    assert infer_period(900000, "INR") == ("year", True)
+    assert infer_period(1_500_000, "INR") == ("year", False)
 
 
 def test_annualise_and_convert():

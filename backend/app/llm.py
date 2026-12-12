@@ -19,6 +19,7 @@ LLM_MODE=heuristic skips the LLMs entirely (tests, offline demos).
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Sequence
 from typing import Any, TypeVar
 
@@ -36,19 +37,25 @@ ATTEMPTS_PER_MODEL = 2
 # Tests replace this with scripted fake models: list of (name, model).
 _override_models: list[tuple[str, Any]] | None = None
 _disabled: set[str] = set()  # models that failed fatally (404/401/403) in this process
-_FATAL = ("NOT_FOUND", "404", "PERMISSION_DENIED", "403", "401", "API_KEY_INVALID", "API key not valid")
+_FATAL_RE = re.compile(r"\b(404|401|403)\b|NOT_FOUND|PERMISSION_DENIED|UNAUTHENTICATED|API_KEY_INVALID|API key not valid")
+_TRANSIENT_RE = re.compile(r"\b(429|500|502|503|504)\b|RESOURCE_EXHAUSTED|UNAVAILABLE|RateLimit|Timeout", re.I)
 
 
 def _is_fatal(exc: Exception) -> bool:
+    """Retired model / bad key: retrying cannot help. Rate limits and 5xx are never fatal.
+    Status codes are matched as whole tokens: a 429 message can contain e.g. 'retry in 40.4s'."""
     text = f"{type(exc).__name__} {exc}"
-    return "NotFound" in text or any(marker in text for marker in _FATAL)
+    if _TRANSIENT_RE.search(text):
+        return False
+    return "NotFound" in type(exc).__name__ or bool(_FATAL_RE.search(text))
 
 
 def _record_failure(name: str, exc: Exception, task: str, attempt: int, notes: list[str]) -> bool:
     """Log a failure; returns True if the model is now disabled (stop retrying it)."""
     msg = str(exc).replace("\n", " ")
-    notes.append(f"{task}: {name} failed (attempt {attempt}): {type(exc).__name__}: {msg[:140]}")
-    log.warning("LLM %s failed: %s", name, msg[:300])
+    short = re.split(r"\s\{|\. ", re.sub(r"^Error calling model '[^']+' ", "", msg), maxsplit=1)[0][:90]
+    notes.append(f"{task}: {name} failed (attempt {attempt}): {short}")
+    log.debug("LLM %s failed: %s", name, msg[:300])  # surfaced in run notes, keep the CLI clean
     if _is_fatal(exc):
         _disabled.add(name)
         notes.append(f"{task}: {name} disabled for this process (non-recoverable error)")

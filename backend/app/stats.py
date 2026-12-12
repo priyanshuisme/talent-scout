@@ -54,9 +54,23 @@ def norm_location(loc: str | None) -> str:
     return CITY_ALIASES.get(city, city)
 
 
+_LEGAL_SUFFIX = re.compile(r"\b(inc|llc|llp|ltd|limited|pvt|private|corp|corporation|co|plc|gmbh|pte|sa|ag)\b")
+_COUNTRY_WORDS = {"india", "usa", "us", "uk"}
+
+
+def norm_company(name: str | None) -> str:
+    """Grouping key for employers: 'Synopsys Inc' == 'Synopsys', 'base-power' == 'Base Power',
+    'Genpact India Pvt. Ltd.' == 'Genpact', 'JPMorgan Chase & Co.' == 'JPMorgan Chase'."""
+    text = norm_text((name or "").replace("-", " ").replace("_", " ").replace("&", " "))
+    words = _LEGAL_SUFFIX.sub(" ", text).split()
+    while len(words) > 1 and words[-1] in _COUNTRY_WORDS:
+        words.pop()
+    return " ".join(words) or text
+
+
 def dedupe_key(p: Posting) -> tuple[str, str, str]:
     """Postings syndicated across boards share title + company + location (case/space/alias-insensitive)."""
-    return (norm_text(p.title), norm_text(p.company), norm_location(p.location))
+    return (norm_text(p.title), norm_company(p.company), norm_location(p.location))
 
 
 def dedupe(postings: Iterable[Posting]) -> tuple[list[Posting], int]:
@@ -139,16 +153,21 @@ def recency_stats(postings: list[Posting], as_of: datetime | None = None) -> Rec
 
 
 def top_employers(postings: list[Posting], k: int = 10) -> list[tuple[str, int]]:
-    """Most frequent employers (case-insensitive grouping, first spelling kept)."""
-    display: dict[str, str] = {}
+    """Most frequent employers. Name variants are grouped (norm_company); the most common
+    spelling is displayed, preferring one that is not all lower-case ('Base Power' over 'base-power')."""
+    spellings: dict[str, Counter[str]] = {}
     counts: Counter[str] = Counter()
     for p in postings:
         if not p.company:
             continue
-        key = norm_text(p.company)
-        display.setdefault(key, p.company.strip())
+        key = norm_company(p.company)
+        spellings.setdefault(key, Counter())[p.company.strip()] += 1
         counts[key] += 1
-    return [(display[key], n) for key, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:k]]
+
+    def display(key: str) -> str:
+        return max(spellings[key].items(), key=lambda kv: (not kv[0].islower(), kv[1], -len(kv[0])))[0]
+
+    return [(display(key), n) for key, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:k]]
 
 
 # --------------------------------------------------------------------------- compensation
@@ -257,7 +276,7 @@ class MarketStats(BaseModel):
 def market_stats(relevant: list[Posting], currency: str, as_of: datetime | None = None) -> MarketStats:
     """Demand + compensation numbers for the relevant postings (skills are merged in later)."""
     employers = top_employers(relevant, k=10)
-    distinct = len({norm_text(p.company) for p in relevant if p.company})
+    distinct = len({norm_company(p.company) for p in relevant if p.company})
     top5 = sum(n for _, n in employers[:5])
     with_company = sum(1 for p in relevant if p.company)
     return MarketStats(

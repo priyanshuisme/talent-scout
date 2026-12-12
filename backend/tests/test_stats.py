@@ -192,3 +192,22 @@ def test_keyword_skills_fallback():
     assert keyword_skills(text) == ["Excel", "PostgreSQL", "Power BI", "R", "SQL"]
     assert keyword_skills("") == []
     assert "R" not in keyword_skills("Strong in R&D and reporting")
+
+
+def test_employer_name_variants_grouped():
+    from app.stats import norm_company
+
+    assert norm_company("Synopsys Inc") == norm_company("Synopsys")
+    assert norm_company("base-power") == norm_company("Base Power")
+    assert norm_company("Genpact India Pvt. Ltd.") == norm_company("Genpact")
+    assert norm_company("JPMorgan Chase & Co.") == norm_company("JPMorgan Chase")
+    assert norm_company("India Infoline") == "india infoline"  # a leading country word is kept
+    ps = [P(company=c) for c in ["base-power", "Base Power", "Base Power Inc", "Apple"]]
+    assert top_employers(ps)[0] == ("Base Power", 3)
+    assert market_stats(ps, "INR").distinct_employers == 2
+
+
+def test_keyword_skills_case_sensitive_words():
+    assert "Go" not in keyword_skills("We go to market fast and excel at teamwork")
+    assert "Excel" not in keyword_skills("You will excel in this role")
+    assert {"Go", "Excel"} <= set(keyword_skills("Backend in Go; reporting in Excel"))

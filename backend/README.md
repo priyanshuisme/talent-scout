@@ -32,8 +32,12 @@ python -m app.cli "Engineer, Texas"                         # interactive: answe
 python -m app.cli --role "Data Analyst" --location Bangalore --currency USD --auto-approve
 python -m app.cli "Engineer, Texas" --answer role_discipline=Software --answer location_scope=Austin --auto-approve
 python -m app.cli "Data Analyst, Bangalore" --auto-approve --out ../samples/clear_run   # saves brief.json/.md + questions.json
+python -m app.cli "Engineer, Texas" --answer "1=Software Engineer in Austin, TX" --plan-titles "Software Engineer,Software Developer" --plan-location "Austin, TX"
 python -m app.cli --budget                                   # today's live Jooble usage
 ```
+
+`--answer` takes a question id or its position (`1=...`). `--plan-titles`/`--plan-location` edit the
+plan non-interactively, which is useful to replay a run exactly from the cache.
 
 Every run ends with a budget report (`live calls used today / cap`).
 
@@ -68,6 +72,10 @@ CORS allows `http://localhost:5173` (plus `FRONTEND_ORIGIN`).
 - Default is offline fixtures. Live calls need `JOBS_SOURCES=jooble,...` **and** `ALLOW_LIVE_API=1`
   (the CLI flags are `--sources jooble,fixture --allow-live`).
 - Every live response is cached on disk (`.cache/responses/`), so an identical request is never sent twice.
+  The raw body is also kept (`.cache/raw/jooble/`). After changing the parser, `python scripts/rebuild_cache.py`
+  re-parses responses you already paid for (0 calls). To replay a run with zero risk, use the same
+  plan with `ALLOW_LIVE_API=0`: cache hits are served, and misses are blocked rather than spent.
+- `python scripts/verify_jooble_shape.py --i-have-permission` makes ONE call and saves the raw response as a fixture.
 - A persistent counter (`.cache/api_budget.json`, resets at midnight UTC) enforces `DAILY_API_CAP`. Every
   attempt counts, retries included. A 429 marks that country's key as exhausted for the day.
 - Per run: max 3 title variants × 2 pages, max 2 broaden retries, max `RUN_LIVE_CALL_CAP` live calls.
@@ -89,8 +97,14 @@ shifted so the newest posting is "today". Recorded live responses can be dropped
   insights are capped at Medium confidence for this reason.
 - **Demand-side outlook only:** we see openings, not candidate supply. "Hard to fill" for very few postings
   is a proxy (a specialised niche), not a measured talent shortage.
-- **Salary periods are sometimes inferred** from magnitude when the text doesn't say, and other currencies
-  are converted at a static FX table. Both are counted and flagged in the brief.
+- **Salary periods are sometimes inferred** from magnitude when the text doesn't say. Only amounts that
+  allow two readings (e.g. "$5,000", "₹5,00,000") are flagged, while "$150k" is taken as annual. Other currencies are
+  converted at a static FX table. Both are counted and flagged in the brief.
+- **Low skill shares on live data:** on real Jooble snippets only about half the postings mention any skill, so shares
+  like "SQL 13%" are lower bounds. Skills are the LLM's extraction **unioned** with exact keyword
+  mentions, because the LLM alone missed explicit mentions.
+- **Gemini free tier:** `gemini-3.5-flash` quickly hits 429s on the free tier. The agent falls back to
+  `gemini-3.5-flash-lite` automatically and lists every retry in the run notes.
 - **Relevance is title-based** (all words of a plan variant must appear in the title). It's transparent,
   but it can miss creative titles.
 - **Fixture data is synthetic.** Every brief built on it carries a warning saying so.

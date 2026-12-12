@@ -57,7 +57,7 @@ class ParsedSalary(BaseModel):
     max: float | None = None
     currency: str | None = None
     period: Period | None = None
-    period_inferred: bool = False  # True when the text did not state hour/month/year
+    period_inferred: bool = False  # True when the period was not stated AND the amount allows two readings
     currency_inferred: bool = False  # True when no currency symbol/code was found
 
     @property
@@ -179,27 +179,38 @@ def detect_period(text: str) -> Period | None:
     return None
 
 
-def infer_period(amount: float, currency: str) -> Period:
+# A missing period is only *ambiguous* inside these bands (USD-equivalent per stated period).
+# Outside them one reading is clearly implausible: "$150k" is not per month, "$18" is not per year.
+AMBIGUOUS_USD_BAND = (200, 20_000)
+AMBIGUOUS_INR_BAND = (1_000, 1_000_000)  # ₹1k-₹10L: could be monthly or annual in India
+
+
+def infer_period(amount: float, currency: str) -> tuple[Period, bool]:
     """Guess the period from the magnitude when the text does not state it.
 
-    Thresholds are expressed in USD-equivalent so they work for any currency:
+    Returns (period, ambiguous). Thresholds are in USD-equivalent so they work for any currency:
     - < $200      -> hourly  (no full-time job pays < $200/month or /year)
     - < $20,000   -> monthly (typical monthly salaries; a $20k+ month is very rare)
     - otherwise   -> annual
     INR is special-cased because Indian monthly pay (₹15k-₹3L) overlaps the USD-equivalent
     "annual" band for low salaries: below ₹3,00,000 we assume monthly.
-    The result is ALWAYS flagged `period_inferred=True` and surfaced as an assumption.
+    `ambiguous` is True when the amount sits in a band where two readings are plausible;
+    only those salaries are flagged `period_inferred` and surfaced as an assumption.
     """
     if currency == "INR":
+        lo, hi = AMBIGUOUS_INR_BAND
+        ambiguous = lo <= amount < hi
         if amount < 1_000:
-            return "hour"
-        return "month" if amount < 300_000 else "year"
+            return "hour", ambiguous
+        return ("month" if amount < 300_000 else "year"), ambiguous
     usd = amount / USD_RATES.get(currency, 1.0)
+    lo, hi = AMBIGUOUS_USD_BAND
+    ambiguous = lo <= usd < hi
     if usd < 200:
-        return "hour"
+        return "hour", ambiguous
     if usd < 20_000:
-        return "month"
-    return "year"
+        return "month", ambiguous
+    return "year", ambiguous
 
 
 def parse_salary(text: str | None, default_currency: str | None = None) -> ParsedSalary | None:
@@ -241,9 +252,9 @@ def parse_salary(text: str | None, default_currency: str | None = None) -> Parse
     # "8 LPA" states the period through the multiplier word.
     if period is None and any(mw and mw.lower() == "lpa" for mw in mults):
         period = "year"
-    period_inferred = period is None
+    period_inferred = False
     if period is None:
-        period = infer_period(max(amounts), currency or "USD")
+        period, period_inferred = infer_period(max(amounts), currency or "USD")
 
     lo, hi = min(amounts), max(amounts)
     return ParsedSalary(

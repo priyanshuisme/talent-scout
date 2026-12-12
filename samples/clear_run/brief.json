@@ -1,0 +1,316 @@
+{
+  "role": "Data Analyst",
+  "location": "Bangalore",
+  "generated_at": "2026-12-12T11:55:13.569880Z",
+  "summary": "The talent market for Data Analyst roles in Bangalore shows robust demand with 212 relevant postings and 172 posted in the last 30 days. Median advertised pay sits at ₹7.0 L per year with a competitive hiring landscape.",
+  "insights": [
+    {
+      "text": "A high volume of 212 relevant Data Analyst postings were found in Bangalore, with 172 of 212 dated postings posted in the last 30 days.",
+      "confidence": "High",
+      "n_postings": 212,
+      "topic": "demand"
+    },
+    {
+      "text": "Median advertised pay is ₹7.0 L per year, with the middle 50% ranging from ₹4.6 L to ₹12.1 L across 18 postings that state pay.",
+      "confidence": "Medium",
+      "n_postings": 18,
+      "topic": "compensation"
+    },
+    {
+      "text": "Only 8% of postings, specifically 18 of 212, disclose pay, so competitive salary transparency is limited.",
+      "confidence": "High",
+      "n_postings": 212,
+      "topic": "compensation"
+    },
+    {
+      "text": "Most requested skills include SQL at 13%, Power BI at 11%, Dashboards at 9%, Python at 7%, and Data visualisation at 3% of 212 postings.",
+      "confidence": "Medium",
+      "n_postings": 212,
+      "topic": "skills"
+    },
+    {
+      "text": "Top hiring employers include Airbus with 5, Capco with 4, and Eurofins with 4 across 174 employers, where the top 5 employers account for 9% of postings.",
+      "confidence": "High",
+      "n_postings": 212,
+      "topic": "employers"
+    },
+    {
+      "text": "The median posting is 10.5 days old, and 75 were posted in the last 7 days indicating active applicant flow.",
+      "confidence": "High",
+      "n_postings": 212,
+      "topic": "recency"
+    },
+    {
+      "text": "Note that pay data has caveats where 2 hourly or monthly rates were annualised and 1 salary was converted to INR at static 2026-11 FX rates.",
+      "confidence": "Medium",
+      "n_postings": 18,
+      "topic": "data"
+    }
+  ],
+  "recommendations": {
+    "job_title": "Data Analyst",
+    "salary_band": "₹4.6 L - ₹12.1 L per year",
+    "salary_band_basis": "Middle 50% (25th-75th percentile) of 18 disclosed salaries, annualised, in INR",
+    "top_skills": [
+      "SQL",
+      "Power BI",
+      "Dashboards",
+      "Python",
+      "Data visualisation"
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "reason": "The market is competitive due to 212 relevant postings, 174 distinct employers, 81% posted in the last 30 days, and many employers hiring for the same profile right now."
+  },
+  "run_notes": {
+    "questions_asked": [],
+    "answers_given": [],
+    "postings_analysed": 212,
+    "postings_fetched": 395,
+    "duplicates_removed": 72,
+    "assumptions": [],
+    "warnings": [],
+    "data_sources": {
+      "jooble": 212
+    },
+    "live_api_calls": 0,
+    "broaden_retries": 0,
+    "retries_exhausted": false,
+    "plan_edited_by_user": false,
+    "analysis_batches": 3,
+    "llm_fallbacks": [
+      "check_clarity: gemini:gemini-3.5-flash failed (attempt 1): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
+      "check_clarity: succeeded with gemini:gemini-3.5-flash (attempt 2)",
+      "plan_search: gemini:gemini-3.5-flash failed (attempt 1): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
+      "plan_search: gemini:gemini-3.5-flash failed (attempt 2): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
+      "plan_search: succeeded with gemini:gemini-3.5-flash-lite (attempt 1)",
+      "fetch_postings: gemini:gemini-3.5-flash failed (attempt 1): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
+      "fetch_postings: gemini:gemini-3.5-flash failed (attempt 2): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
+      "analyse_batch[1]: gemini:gemini-3.5-flash failed (attempt 1): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
+      "analyse_batch[1]: gemini:gemini-3.5-flash failed (attempt 2): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
+      "analyse_batch[1]: succeeded with gemini:gemini-3.5-flash-lite (attempt 1)",
+      "analyse_batch[2]: gemini:gemini-3.5-flash failed (attempt 1): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
+      "analyse_batch[2]: gemini:gemini-3.5-flash failed (attempt 2): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
+      "analyse_batch[2]: succeeded with gemini:gemini-3.5-flash-lite (attempt 1)",
+      "write_brief: gemini:gemini-3.5-flash failed (attempt 1): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
+      "write_brief: gemini:gemini-3.5-flash failed (attempt 2): GoogleRateLimitError: Error calling model 'gemini-3.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your c",
+      "write_brief: succeeded with gemini:gemini-3.5-flash-lite (attempt 1)"
+    ]
+  },
+  "evidence": {
+    "stats": {
+      "n_fetched": 395,
+      "n_duplicates_removed": 72,
+      "n_unique": 323,
+      "n_relevant": 212,
+      "distinct_employers": 174,
+      "top_employers": [
+        [
+          "Airbus",
+          5
+        ],
+        [
+          "Capco",
+          4
+        ],
+        [
+          "Eurofins",
+          4
+        ],
+        [
+          "PricewaterhouseCoopers Service Delivery Center (Bangalore) P...",
+          3
+        ],
+        [
+          "Wipro",
+          3
+        ],
+        [
+          "Alstom",
+          2
+        ],
+        [
+          "Cardinal Health",
+          2
+        ],
+        [
+          "CIEL HR",
+          2
+        ],
+        [
+          "Deutsche Bank",
+          2
+        ],
+        [
+          "eBay",
+          2
+        ]
+      ],
+      "top5_employer_share": 0.09,
+      "recency": {
+        "n_with_date": 212,
+        "last_7_days": 75,
+        "last_30_days": 172,
+        "older_than_30_days": 40,
+        "share_last_30_days": 0.811,
+        "median_age_days": 10.5,
+        "newest": "2026-12-12T11:53:56.043855Z",
+        "oldest": "2026-10-13T18:50:48.055848Z"
+      },
+      "salary": {
+        "currency": "INR",
+        "period": "year",
+        "n_postings": 212,
+        "n_disclosed": 18,
+        "disclosure_share": 0.085,
+        "median": 705000.0,
+        "p25": 457500.0,
+        "p75": 1206250.0,
+        "min": 275000.0,
+        "max": 2050000.0,
+        "n_period_inferred": 0,
+        "n_converted": 1,
+        "n_hourly_or_monthly": 2,
+        "n_excluded": 0,
+        "fx_date": "2026-11"
+      },
+      "top_skills": [
+        [
+          "SQL",
+          27
+        ],
+        [
+          "Power BI",
+          23
+        ],
+        [
+          "Dashboards",
+          20
+        ],
+        [
+          "Python",
+          14
+        ],
+        [
+          "Data visualisation",
+          7
+        ],
+        [
+          "Excel",
+          6
+        ],
+        [
+          "SAP",
+          6
+        ],
+        [
+          "Tableau",
+          6
+        ],
+        [
+          "Business Intelligence",
+          5
+        ],
+        [
+          "Data Governance",
+          5
+        ],
+        [
+          "Data Warehousing",
+          5
+        ],
+        [
+          "DAX",
+          5
+        ],
+        [
+          "ETL",
+          5
+        ],
+        [
+          "Azure",
+          4
+        ],
+        [
+          "CRM",
+          4
+        ]
+      ],
+      "n_postings_with_skills": 105,
+      "sources": {
+        "jooble": 212
+      }
+    },
+    "outlook_signals": [
+      "212 relevant postings",
+      "174 distinct employers",
+      "81% posted in the last 30 days",
+      "many employers hiring for the same profile right now"
+    ],
+    "plan": {
+      "title_variants": [
+        "Data Analyst",
+        "Business Data Analyst",
+        "BI Analyst"
+      ],
+      "location": "Bangalore",
+      "country": "IN",
+      "date_range_days": 60,
+      "target_postings": 150,
+      "pages_per_search": 2,
+      "rationale": "Searching for standard industry variations of Data Analyst roles in Bangalore to capture a comprehensive talent market snapshot."
+    },
+    "facts": [
+      {
+        "id": "F1",
+        "topic": "demand",
+        "statement": "212 relevant Data Analyst postings were found in Bangalore (72 duplicates removed); 172 of 212 dated postings were posted in the last 30 days.",
+        "n": 212,
+        "confidence": "High"
+      },
+      {
+        "id": "F2",
+        "topic": "compensation",
+        "statement": "Median advertised pay is ₹7.0 L per year (middle 50%: ₹4.6 L - ₹12.1 L), based on 18 postings that state pay.",
+        "n": 18,
+        "confidence": "Medium"
+      },
+      {
+        "id": "F3",
+        "topic": "compensation",
+        "statement": "8% of postings (18 of 212) disclose pay.",
+        "n": 212,
+        "confidence": "High"
+      },
+      {
+        "id": "F4",
+        "topic": "skills",
+        "statement": "Most requested skills: SQL (13%), Power BI (11%), Dashboards (9%), Python (7%), Data visualisation (3%) of 212 postings.",
+        "n": 212,
+        "confidence": "Medium"
+      },
+      {
+        "id": "F5",
+        "topic": "employers",
+        "statement": "Top hiring employers: Airbus (5), Capco (4), Eurofins (4) across 174 employers; the top 5 employers account for 9% of postings.",
+        "n": 212,
+        "confidence": "High"
+      },
+      {
+        "id": "F6",
+        "topic": "recency",
+        "statement": "The median posting is 10.5 days old; 75 were posted in the last 7 days.",
+        "n": 212,
+        "confidence": "High"
+      },
+      {
+        "id": "F7",
+        "topic": "data",
+        "statement": "Pay data caveat: 2 hourly or monthly rates were annualised; 1 salary was converted to INR at static 2026-11 FX rates.",
+        "n": 18,
+        "confidence": "Medium"
+      }
+    ]
+  }
+}

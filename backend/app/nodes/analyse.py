@@ -45,8 +45,9 @@ def dispatch_batches(state: ScoutState) -> list[Send]:
 def analyse_batch(inp: BatchInput) -> dict[str, Any]:
     """Extract skills for ONE batch of postings (one parallel branch).
 
-    The LLM returns skills per posting_id (structured output). Ids not in this batch are
-    ignored; postings the LLM skipped get the keyword extractor. Results are appended to
+    The LLM returns skills per posting_id (structured output); ids not in this batch are
+    ignored. Each posting's skills = LLM skills UNION exact keyword mentions (skills.py), so
+    postings the LLM skipped are still covered. Results are appended to
     `batch_results` (operator.add reducer), so parallel branches never overwrite each other.
     """
     postings = inp["postings"]
@@ -57,14 +58,17 @@ def analyse_batch(inp: BatchInput) -> dict[str, Any]:
     out, notes = structured_call(SkillExtraction, messages, task=f"analyse_batch[{inp['batch_id']}]")
 
     ids = {p["id"] for p in postings}
-    skills: dict[str, list[str]] = {}
+    llm_skills: dict[str, list[str]] = {}
     if out is not None:
         for item in out.items:
             if item.posting_id in ids:
-                skills[item.posting_id] = [c for s in item.skills if (c := canonical_skill(s))]
-    missing = [p for p in postings if p["id"] not in skills]
-    for p in missing:
-        skills[p["id"]] = keyword_skills(f"{p['title']} {p.get('snippet') or ''}")
+                llm_skills[item.posting_id] = [c for s in item.skills if (c := canonical_skill(s))]
+    missing = [p for p in postings if p["id"] not in llm_skills]
+    # Union of LLM extraction and exact keyword mentions (recall + precision), deduped per posting.
+    skills = {
+        p["id"]: sorted(set(llm_skills.get(p["id"], [])) | set(keyword_skills(f"{p['title']} {p.get('snippet') or ''}")))
+        for p in postings
+    }
     if out is not None and missing:
         notes.append(f"analyse_batch[{inp['batch_id']}]: LLM skipped {len(missing)} postings; used keyword extraction for them")
     method = "llm" if out is not None and not missing else ("mixed" if out is not None else "keyword")

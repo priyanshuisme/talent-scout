@@ -47,6 +47,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--answer", action="append", default=[], metavar="QUESTION_ID=ANSWER",
                    help="Pre-supply an answer by question id or position, e.g. 1=Software (non-interactive)")
     p.add_argument("--auto-approve", action="store_true", help="Approve the search plan without asking")
+    p.add_argument("--plan-titles", help="Non-interactive plan edit: comma-separated title variants")
+    p.add_argument("--plan-location", help="Non-interactive plan edit: location to search")
     p.add_argument("--out", type=Path, help="Write brief.json, brief.md and questions.json to this folder")
     p.add_argument("--sources", help="Override JOBS_SOURCES, e.g. jooble,fixture")
     p.add_argument("--allow-live", action="store_true", help="Set ALLOW_LIVE_API=1 for this run")
@@ -183,6 +185,14 @@ def main(argv: list[str] | None = None) -> int:
             answers = _handle_clarify(interrupt_value, preset)
             questions_log.append({"round": interrupt_value["round"], "questions": interrupt_value["questions"], "answers": answers})
             payload = Command(resume=answers)
+        elif args.plan_titles or args.plan_location:
+            edits: dict[str, Any] = {}
+            if args.plan_titles:
+                edits["title_variants"] = [t.strip() for t in args.plan_titles.split(",") if t.strip()]
+            if args.plan_location:
+                edits["location"] = args.plan_location
+            print(f"\n⏸  Plan edited from the command line: {edits}")
+            payload = Command(resume={"plan": edits})
         else:
             payload = Command(resume=_handle_plan(interrupt_value, args.auto_approve))
 

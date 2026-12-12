@@ -278,3 +278,12 @@ def test_retired_model_is_disabled_after_first_fatal_error(graph, reset_llm):
     out, _ = run_to_end(graph, {"raw_request": "Data Analyst, Bangalore"}, cfg())
     assert len(retired.calls) == 1  # tried once, then skipped for every later node
     assert any("disabled for this process" in n for n in out["brief"]["run_notes"]["llm_fallbacks"])
+
+
+def test_rate_limits_never_trip_the_circuit_breaker():
+    from app.llm import _is_fatal
+
+    assert not _is_fatal(RuntimeError("429 RESOURCE_EXHAUSTED. Please retry in 40.4s (quota 401 of 1000)"))
+    assert not _is_fatal(RuntimeError("503 UNAVAILABLE: high demand"))
+    assert _is_fatal(RuntimeError("404 NOT_FOUND: model is no longer available"))
+    assert _is_fatal(RuntimeError("API key not valid. Please pass a valid API key."))
