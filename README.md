@@ -6,7 +6,7 @@ what they pay, which skills employers ask for, and how hard the role is to hire.
 request is ambiguous, lets you approve or edit the search plan before spending API budget, and traces every
 number in the brief back to real job postings.
 
-**Live demo:** _<add your Vercel URL here>_ · **API:** _<add your Render URL here>_ ·
+**Live demo:** [talent-scout-sigma-flax.vercel.app](https://talent-scout-sigma-flax.vercel.app) · **API:** [talent-scout-backend-nxv0.onrender.com](https://talent-scout-backend-nxv0.onrender.com/health) ·
 **Write-up:** [WRITEUP.md](WRITEUP.md) · **Sample briefs:** [samples/](samples/)
 
 ![Brief dashboard](docs/dashboard.png)
@@ -161,7 +161,8 @@ frontend on Vercel (`frontend/vercel.json`). Fixtures are only a last-resort fal
 is labelled **"Demo data, live API unavailable"**; synthetic and real postings are never mixed. The UI shows
 "Waking server…" during cold starts and "Session expired, start again" if a restart lost a paused run. The two
 `samples/` briefs are served as pre-generated example results.
-Step-by-step instructions: [DEPLOY.md](DEPLOY.md). **Deployed link:** _<add after deploying>_
+Step-by-step instructions: [DEPLOY.md](DEPLOY.md). **Deployed:** frontend [talent-scout-sigma-flax.vercel.app](https://talent-scout-sigma-flax.vercel.app), API [talent-scout-backend-nxv0.onrender.com](https://talent-scout-backend-nxv0.onrender.com/health).
+The free API instance sleeps when idle, so the first request can take 30-60 seconds.
 
 ## Known limitations
 

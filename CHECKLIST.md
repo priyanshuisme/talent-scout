@@ -33,7 +33,7 @@ root) and how it is verified. ✅ = done · 🟡 = prepared, needs an action by 
 | **MUST** jobs API as a LangChain `@tool` bound to the model | `tools/jobs_tool.py`, `nodes/fetch.py`, `llm.py` (`bind_tools`) | ✅ |
 | **MUST** structured output via Pydantic | `backend/app/models.py`, `llm.py` (`with_structured_output`) | ✅ |
 | **REC** minimal web UI that handles the pause | `frontend/` (clarify modal, plan modal, dashboard) | ✅ |
-| **REC** deployed app with a link | `render.yaml` (Render free plan, live data), `frontend/vercel.json`, `DEPLOY.md`; demo-data labelling `backend/app/nodes/fetch.py`, `render.py`, `BriefDashboard.tsx`; cold start `useBackendStatus.ts`; expired sessions `useRun.ts`, `ErrorState.tsx`; examples `frontend/src/examples/` | 🟡 config and steps ready; deploying needs your Render/Vercel accounts |
+| **REC** deployed app with a link | `render.yaml` (Render free plan, live data), `frontend/vercel.json`, `DEPLOY.md`; demo-data labelling `backend/app/nodes/fetch.py`, `render.py`, `BriefDashboard.tsx`; cold start `useBackendStatus.ts`; expired sessions `useRun.ts`, `ErrorState.tsx`; examples `frontend/src/examples/` | ✅ live: [talent-scout-sigma-flax.vercel.app](https://talent-scout-sigma-flax.vercel.app) (frontend), [talent-scout-backend-nxv0.onrender.com](https://talent-scout-backend-nxv0.onrender.com/health) (API) |
 | **REC** second pause: approve, edit or reject the plan | `nodes/planning.py` (`approve_plan`), `graph.py` (`route_after_approval` → END on reject), `frontend/src/components/pauses/PlanApproval.tsx` | ✅ (`test_graph.py::test_rejecting_the_plan_ends_the_run_without_fetching`, `test_api.py::test_cancel_and_reject_end_the_run`) |
 | **REC** parallel batch analysis with `Send` | `nodes/analyse.py`, `graph.py` | ✅ |
 | **REC** retries / fallback model on malformed LLM output | `backend/app/llm.py` (retry, Gemini → Groq → heuristics, circuit breaker, JSON recovery) | ✅ |
@@ -45,7 +45,7 @@ root) and how it is verified. ✅ = done · 🟡 = prepared, needs an action by 
 ## Deliverables
 | Deliverable | Where | Status |
 |---|---|---|
-| Public GitHub repo, meaningful commits | local repo (history ready) | 🟡 push to GitHub and make it public |
+| Public GitHub repo, meaningful commits | [github.com/priyanshuisme/talent-scout](https://github.com/priyanshuisme/talent-scout) | ✅ public |
 | README: what, setup, run, limitations | `README.md`, `backend/README.md`, `frontend/README.md` | ✅ |
 | `.env.example`, no secrets | `backend/.env.example`, `frontend/.env.example` | ✅ |
 | Sample run 1: clear request | `samples/clear_run/` | ✅ |
