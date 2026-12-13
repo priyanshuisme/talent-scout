@@ -37,7 +37,9 @@ class Settings(BaseSettings):
     llm_mode: str = "auto"
 
     # --- Jobs data ---
-    jobs_sources: str = "fixture"  # ordered fallback chain, comma separated
+    jobs_sources: str = "fixture"  # ordered fallback chain, comma separated (e.g. jooble,adzuna,fixture)
+    adzuna_app_id: str = ""  # Adzuna fallback provider (developer.adzuna.com); both are needed
+    adzuna_app_key: str = ""
     allow_live_api: bool = False
     daily_api_cap: int = 60
     run_live_call_cap: int = 8

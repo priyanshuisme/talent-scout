@@ -95,6 +95,12 @@ LLM --tool call--> search_jobs (@tool) --> JobsGateway --> [cache?] --> provider
   Providers only translate. Nothing else knows Jooble field names.
 - `jooble.py`: per-country host + key, `ResultOnPage`, key redacted in every error. Maps 429 (daily quota, not
   retryable), 403/404 (not retryable) and 5xx/timeouts (retryable).
+- `adzuna.py`: the real-data fallback (`JOBS_SOURCES=jooble,adzuna,fixture`). GET `/v1/api/jobs/{cc}/search/{page}`
+  with `app_id`/`app_key` (redacted in errors), `what`/`where`. Adzuna returns salary numbers: the currency comes from
+  the country and the period is inferred from the amount (flagged, like Jooble). `salary_is_predicted` (Adzuna's own
+  estimate) is **not** treated as disclosed pay. A 429 skips to the next source without marking the day exhausted
+  (its limits are per account). Briefs that use it credit "The Adzuna API", as its terms ask. Added with this one
+  file plus one registry line, as the plug-in design intends.
 - `gateway.py`: disk cache → `ALLOW_LIVE_API` guard → daily cap (persistent, UTC) + per-run cap → call with timeout
   → retry only retryable errors, max 2 with exponential backoff (1 s, 2 s) → next provider. It never raises.
   If everything fails it returns an empty `degraded` result, and the brief flags partial data.

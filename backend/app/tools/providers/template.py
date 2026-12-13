@@ -1,4 +1,4 @@
-"""TEMPLATE: how to add a new jobs provider (Adzuna, JSearch, Reed, ...).
+"""TEMPLATE: how to add a new jobs provider (JSearch, Reed, ...). adzuna.py is a real example.
 
 Adding a provider = THIS ONE FILE + ONE LINE in registry.py. Nothing else changes: the
 gateway adds caching, budget, retries and fallback; the @tool and the graph only ever see

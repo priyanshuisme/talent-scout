@@ -35,10 +35,10 @@ services:
         sync: false
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
-      # ---- jobs data: LIVE in production. Fixtures are only a last-resort fallback, and a brief built
+      # ---- jobs data: LIVE in production (Jooble, then Adzuna). Fixtures are only a last-resort fallback, and a brief built
       # from them is labelled "Demo data, live API unavailable" (synthetic postings are never mixed with real ones).
       - key: JOBS_SOURCES
-        value: jooble,fixture
+        value: jooble,adzuna,fixture # Jooble first, Adzuna as the real-data fallback, fixtures last
       - key: ALLOW_LIVE_API
         value: "1"
       # Best-effort guards (reset on restart). These keys are shared with local development:
@@ -50,6 +50,10 @@ services:
       - key: JOOBLE_KEY_US
         sync: false
       - key: JOOBLE_KEY_IN
+        sync: false
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
         sync: false
       # ---- CORS: set to your Vercel URL after the frontend is deployed
       - key: FRONTEND_ORIGIN

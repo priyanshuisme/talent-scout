@@ -43,6 +43,16 @@ export function RunNotesAccordion({ notes }: { notes: RunNotes }) {
             <li>Plan edited by you: <b>{notes.plan_edited_by_user ? 'yes' : 'no'}</b></li>
             <li>Sources: <b>{sources.map(([k, v]) => `${k} (${v})`).join(', ') || 'none'}</b></li>
           </ul>
+          {notes.data_sources.adzuna ? (
+            // Adzuna's terms ask research users to acknowledge "The Adzuna API" with a link.
+            <p className="mt-3 text-xs text-text-muted">
+              Includes job data from{' '}
+              <a className="underline hover:text-primary-strong" href="https://www.adzuna.co.uk/" target="_blank" rel="noreferrer">
+                The Adzuna API
+              </a>
+              .
+            </p>
+          ) : null}
         </Section>
         <Section title="LLM retries & fallbacks" count={notes.llm_fallbacks.length}>
           <List items={notes.llm_fallbacks} empty="Every LLM call succeeded first time." mono />

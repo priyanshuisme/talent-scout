@@ -12,12 +12,14 @@ Deploy the backend first, because the frontend needs its URL at build time.
 3. When prompted, fill in the secrets (the `sync: false` values). They live only in Render's environment:
    - `GOOGLE_API_KEY` (required), `GROQ_API_KEY` (recommended fallback)
    - `JOOBLE_KEY_US`, `JOOBLE_KEY_IN` (one key per country)
+   - `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` (fallback provider, from developer.adzuna.com)
    - `FRONTEND_ORIGIN`: leave it as `http://localhost:5173` for now; you update it in step 6.
 4. Click **Apply** and wait for the build. Then open `https://<your-service>.onrender.com/health`. It should return
-   `{"ok": true, "jobs_sources": ["jooble", "fixture"], "live_api": true, "checkpointer": "memory"}`.
+   `{"ok": true, "jobs_sources": ["jooble", "adzuna", "fixture"], "live_api": true, "checkpointer": "memory"}`.
 
 ### Live data in production
-`JOBS_SOURCES=jooble,fixture` and `ALLOW_LIVE_API=1`: every search hits Jooble (cached searches cost nothing).
+`JOBS_SOURCES=jooble,adzuna,fixture` and `ALLOW_LIVE_API=1`: every search hits Jooble first (cached searches cost
+nothing); if Jooble has no key for the country, hits its daily 429 or fails, **Adzuna** answers with real postings.
 - **Fixtures are only a last-resort fallback**, used when Jooble is unavailable (no key for that country, its
   daily 429, network errors). A brief built from them is labelled **"Demo data, live API unavailable"** in three places:
   - the dashboard banner

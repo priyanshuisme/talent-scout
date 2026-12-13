@@ -56,6 +56,8 @@ def to_markdown(brief: MarketBrief) -> str:
         f"- Data sources: {', '.join(f'{k} ({v})' for k, v in n.data_sources.items()) or 'none'}; live API calls: {n.live_api_calls}",
         f"- Search broadened {n.broaden_retries} time(s)" + ("; retries exhausted" if n.retries_exhausted else ""),
     ]
+    if n.data_sources.get("adzuna"):  # Adzuna's terms: acknowledge "The Adzuna API" as the source, with a link
+        lines.append("- Includes job data from [The Adzuna API](https://www.adzuna.co.uk/)")
     if n.plan_edited_by_user:
         lines.append("- Search plan was edited by the user before fetching")
     if n.answers_given:

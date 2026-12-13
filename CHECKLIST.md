@@ -40,7 +40,7 @@ root) and how it is verified. ✅ = done · 🟡 = prepared, needs an action by 
 | **BONUS** LangGraph Store for user preferences | `backend/app/memory.py`, `nodes/intake.py`; per-browser `user_id` from `frontend/src/lib/userId.ts` | ✅ (`test_graph.py::test_long_term_memory_applies_currency_across_threads`) |
 | Python, LangGraph + LangChain | `backend/requirements.txt` | ✅ |
 | Keys in `.env`, never committed | `.gitignore`, `backend/.env.example`, `frontend/.env.example` | ✅ (git history audited) |
-| Public jobs API, no scraping | Jooble REST API: `tools/providers/jooble.py` | ✅ |
+| Public jobs API, no scraping | Jooble REST API (`tools/providers/jooble.py`), Adzuna REST API as fallback (`tools/providers/adzuna.py`) | ✅ (`test_adzuna.py`) |
 
 ## Deliverables
 | Deliverable | Where | Status |
@@ -56,7 +56,7 @@ root) and how it is verified. ✅ = done · 🟡 = prepared, needs an action by 
 ## Project-specific decisions
 | Decision | Implemented in |
 |---|---|
-| Jooble behind a provider interface; adding a provider = one file + one registry line | `tools/providers/base.py`, `registry.py`, `template.py` |
+| Jooble behind a provider interface; adding a provider = one file + one registry line | `tools/providers/base.py`, `registry.py`, `template.py`; proven by Adzuna (`adzuna.py` + one line) |
 | Fixtures by default, disk cache, persistent daily cap, no live calls in tests | `tools/gateway.py`, `backend/tests/conftest.py` (sockets blocked) |
 | Per-country Jooble keys | `tools/providers/jooble.py` |
 | Gemini primary, Groq fallback | `backend/app/llm.py` |

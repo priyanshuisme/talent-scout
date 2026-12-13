@@ -39,6 +39,8 @@ def _isolated_settings(monkeypatch, tmp_path):
         "JOOBLE_KEY_US": "",
         "JOOBLE_KEY_IN": "",
         "JOOBLE_API_KEY": "",
+        "ADZUNA_APP_ID": "",
+        "ADZUNA_APP_KEY": "",
         "CACHE_DIR": str(tmp_path / "cache"),
         "CHECKPOINTER": "memory",
         "STORE": "memory",

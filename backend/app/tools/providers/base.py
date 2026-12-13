@@ -1,6 +1,6 @@
 """Provider-neutral contract for job data sources.
 
-Every jobs API (Jooble, fixtures, a future Adzuna/JSearch...) implements `JobProvider` and
+Every jobs API (Jooble, Adzuna, fixtures, a future JSearch...) implements `JobProvider` and
 translates its own request/response format to and from the models below. NOTHING outside
 `tools/providers/` knows any provider-specific field name: the rest of the app sees only
 `SearchQuery`, `SearchResult` and `Posting`.
@@ -105,6 +105,10 @@ class NotFoundError(ProviderError):
 
 class UnsupportedCountryError(ProviderError):
     """No key/config for the requested country: fall back to the next provider."""
+
+
+class ProviderNotConfiguredError(ProviderError):
+    """The provider has no credentials configured: skip it and use the next provider."""
 
 
 class BudgetExceededError(ProviderError):

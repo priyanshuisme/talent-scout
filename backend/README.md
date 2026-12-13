@@ -14,7 +14,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the graph, every state field, and the
 cd backend
 uv venv --python 3.12 .venv            # or: python3.12 -m venv .venv
 uv pip install -r requirements.txt     # or: .venv/bin/pip install -r requirements.txt
-cp .env.example .env                   # then add GOOGLE_API_KEY (optional: GROQ_API_KEY, JOOBLE_KEY_*)
+cp .env.example .env                   # then add GOOGLE_API_KEY (optional: GROQ_API_KEY, JOOBLE_KEY_*, ADZUNA_*)
 
 .venv/bin/python -m pytest             # 100+ tests, network blocked, ~1 s
 .venv/bin/python -m app.cli "Data Analyst, Bangalore"     # offline fixtures, pauses for plan approval
@@ -61,7 +61,8 @@ Deployment (Render + Vercel): see [../DEPLOY.md](../DEPLOY.md).
 | `GOOGLE_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | –, `gemini-3.5-flash-lite`, empty | Primary LLM, then an optional second Gemini model |
 | `GROQ_API_KEY`, `GROQ_MODEL` | –, `openai/gpt-oss-120b` | Fallback LLM (used only if a key is set) |
 | `LLM_MODE` | `auto` | `heuristic` = never call an LLM (offline demo/tests) |
-| `JOBS_SOURCES` | `fixture` | Ordered provider fallback chain, e.g. `jooble,fixture` |
+| `JOBS_SOURCES` | `fixture` | Ordered provider fallback chain, e.g. `jooble,adzuna,fixture` |
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | – | Adzuna fallback provider (one app id + key for every Adzuna country) |
 | `ALLOW_LIVE_API` | `0` | Live jobs-API calls are blocked unless `1` |
 | `JOOBLE_KEY_US`, `JOOBLE_KEY_IN`, `JOOBLE_KEY_<CC>` | – | One Jooble key **per country** (`JOOBLE_API_KEY` = US alias) |
 | `DAILY_API_CAP` / `RUN_LIVE_CALL_CAP` | `60` / `8` | Hard caps on live calls per UTC day / per run |
