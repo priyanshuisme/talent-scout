@@ -89,12 +89,12 @@ sequenceDiagram
   UI->>API: resume {approved: true}
   G->>LLM: fetch_postings: model bound to search_jobs picks the calls
   LLM->>T: tool calls (title, location, page), validated against the plan
-  T->>J: cache hit? else budget check, then Jooble; on 429/no key → Adzuna; last resort fixtures
+  T->>J: cache hit? else budget check, then Jooble, on 429 or no key → Adzuna, last resort fixtures
   J-->>T: postings (normalised Posting models)
   G->>G: dedupe, relevance, enough? (else broaden, max 2)
   G->>LLM: analyse_batch × N in parallel (Send): skills per posting, grounded in the text
   G->>G: merge_analysis: every number computed in Python (stats.py)
-  G->>LLM: write_brief: prose only; numbers guarded against the computed facts
+  G->>LLM: write_brief: prose only, numbers guarded against the computed facts
   G-->>API: brief (JSON + Markdown)
   API-->>UI: SSE "done" → GET /runs/{id} → dashboard
 ```
