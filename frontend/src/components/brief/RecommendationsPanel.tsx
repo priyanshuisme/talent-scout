@@ -29,6 +29,7 @@ export function RecommendationsPanel({ rec }: { rec: Recommendations }) {
           ) : (
             <span className="text-text-muted">No clear skill signal in the postings</span>
           )}
+          {rec.top_skills_basis && <span className="mt-1 block text-xs text-text-muted">{rec.top_skills_basis}</span>}
         </Row>
       </dl>
     </Card>

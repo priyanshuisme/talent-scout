@@ -74,6 +74,7 @@ export interface Recommendations {
   salary_band: string | null
   salary_band_basis: string
   top_skills: string[]
+  top_skills_basis?: string // evidence threshold; absent in older briefs
 }
 
 export interface HiringOutlook {

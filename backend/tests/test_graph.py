@@ -249,7 +249,12 @@ def test_llm_path_with_fallback_model_and_number_guard(graph, reset_llm):
     assert "999999" not in brief["insights"][0]["text"] and brief["insights"][1]["text"].startswith("LLM wording")
     # Skill variants merged and counted once per posting
     top = dict(map(tuple, out["stats"]["top_skills"]))
-    assert top["AutoCAD"] == out["stats"]["n_relevant"] and "Autocad" not in top
+    assert "Autocad" not in top  # spelling variants merged into one canonical skill
+    # Grounding: the fake LLM claims AutoCAD for EVERY posting, but it only counts where the text says it
+    rel = [p for p in out["postings"] if p["id"] in set(out["relevant_ids"])]
+    mentions = sum(1 for p in rel if "autocad" in f"{p['title']} {p['snippet']}".lower())
+    assert 0 < top["AutoCAD"] == mentions < out["stats"]["n_relevant"]
+    assert any("not found in the posting text" in n for n in brief["run_notes"]["llm_fallbacks"])
     # The model's invented title was rejected; the skipped variant was fetched deterministically
     assert any("skipped" in n for n in out["llm_notes"])
     assert "LLM: Houston metro" in brief["run_notes"]["assumptions"]

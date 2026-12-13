@@ -46,7 +46,9 @@ def to_markdown(brief: MarketBrief) -> str:
         f"- **Job title:** {r.job_title}",
         f"- **Salary band:** {r.salary_band or 'Not enough pay data to recommend a band'}"
         + (f" _({r.salary_band_basis})_" if r.salary_band else ""),
-        f"- **Lead the job description with:** {', '.join(r.top_skills) if r.top_skills else 'no clear skill signal in postings'}",
+        f"- **Lead the job description with:** "
+        + (f"{', '.join(r.top_skills)} _({r.top_skills_basis})_" if r.top_skills
+           else f"no clear skill signal in postings{f' _({r.top_skills_basis})_' if r.top_skills_basis else ''}"),
         "",
         "## Run notes",
         f"- Postings fetched: {n.postings_fetched}; duplicates removed: {n.duplicates_removed}; analysed: {n.postings_analysed} "

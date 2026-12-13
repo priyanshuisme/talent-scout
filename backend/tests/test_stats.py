@@ -210,7 +210,37 @@ def test_employer_name_variants_grouped():
 def test_keyword_skills_case_sensitive_words():
     assert "Go" not in keyword_skills("We go to market fast and excel at teamwork")
     assert "Excel" not in keyword_skills("You will excel in this role")
-    assert {"Go", "Excel"} <= set(keyword_skills("Backend in Go; reporting in Excel"))
+    assert {"Go", "Excel"} <= set(keyword_skills("Stack: Go; reporting: SQL, Excel"))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "We want a go-getter who can Go above and beyond",
+        "Own our Go-to-market plan",
+        "Join Barclays PLC as an analyst",
+        "Excel in a fast-paced team",
+        "Grade R role in Pune",
+    ],
+)
+def test_ambiguous_words_in_prose_are_not_skills(text):
+    assert not set(keyword_skills(text)) & {"Go", "Excel", "R", "PLC"}
+
+
+def test_ambiguous_words_count_in_lists_or_when_the_llm_agrees():
+    assert {"Excel", "R", "PLC"} <= set(keyword_skills("SQL, Excel and R; PLC, SCADA"))
+    assert "Go" in keyword_skills("Golang services")  # unambiguous spelling
+    assert "Excel" not in keyword_skills("Reporting in Excel")
+    assert "Excel" in keyword_skills("Reporting in Excel", confirmed={"Excel"})
+
+
+def test_llm_skills_must_appear_in_the_posting_text():
+    from app.skills import skill_in_text
+
+    assert skill_in_text("Kafka", "Experience with Apache Kafka")
+    assert skill_in_text("PostgreSQL", "Postgres DB a plus") and skill_in_text("Excel", "advanced excel")
+    assert not skill_in_text("SQL", "Senior Data Analyst, Bangalore")  # inferred from the title: dropped
+    assert not skill_in_text("Go", "Own our Go-to-market plan") and skill_in_text("Go", "Backend in Go")
 
 
 def test_salary_histogram_and_age_buckets():
@@ -279,3 +309,17 @@ def test_outlook_volume_comes_from_market_estimate_and_zero_is_no_evidence():
     assert label == "Competitive" and any("2000 matching openings" in s for s in signals)
     label, signals = hiring_outlook(ms(0, 0, 0.0))
     assert label == "Hard to fill" and NO_EVIDENCE_REASON in signals
+
+
+def test_skill_recommendations_need_evidence_and_confidence_follows_the_top_skill():
+    from app.nodes.brief import build_facts, recommended_skills
+
+    st = market_stats([P() for _ in range(258)], "USD").model_copy(
+        update={"top_skills": [("Java", 13), ("Agile", 5), ("AWS", 5)], "n_postings_with_skills": 41}
+    )
+    assert recommended_skills(st) == ["Java"]  # 13/258 = 5%; Agile and AWS (5 postings, 2%) are too thin
+    fact = next(f for f in build_facts(st, "Software Engineer", "Austin") if f["topic"] == "skills")
+    assert "41 of 258 postings mention any skill" in fact["statement"] and "Java (13 postings, 5%)" in fact["statement"]
+    assert fact["n"] == 41 and fact["confidence"] == "Medium"  # 13 postings behind the top skill
+    thin = st.model_copy(update={"top_skills": [("Java", 6)]})
+    assert next(f for f in build_facts(thin, "x", "y") if f["topic"] == "skills")["confidence"] == "Low"

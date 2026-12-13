@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.llm import structured_call
 from app.models import SkillExtraction
 from app.prompts import SKILLS_SYSTEM, SKILLS_USER
-from app.skills import canonical_skill, count_skills, keyword_skills
+from app.skills import canonical_skill, count_skills, keyword_skills, skill_in_text
 from app.state import BatchInput, ScoutState
 from app.stats import batch, estimate_openings, hiring_outlook, market_stats, wants_interns
 from app.tools.providers.base import Posting
@@ -47,7 +47,8 @@ def analyse_batch(inp: BatchInput) -> dict[str, Any]:
     """Extract skills for ONE batch of postings (one parallel branch).
 
     The LLM returns skills per posting label (P1..Pn, mapped back to ids); unknown labels are
-    ignored. Each posting's skills = LLM skills UNION exact keyword mentions (skills.py), so
+    ignored, and a skill is kept only if it appears in that posting's text (`skill_in_text`).
+    Each posting's skills = grounded LLM skills UNION exact keyword mentions (skills.py), so
     postings the LLM skipped are still covered. Results are appended to
     `batch_results` (operator.add reducer), so parallel branches never overwrite each other.
     """
@@ -63,18 +64,28 @@ def analyse_batch(inp: BatchInput) -> dict[str, Any]:
     messages = [SystemMessage(SKILLS_SYSTEM), HumanMessage(SKILLS_USER.format(role=inp["role"], postings=lines))]
     out, notes = structured_call(SkillExtraction, messages, task=f"analyse_batch[{inp['batch_id']}]")
 
+    text_of = {p["id"]: f"{p['title']} {p.get('snippet') or ''}" for p in postings}
     llm_skills: dict[str, list[str]] = {}
+    ungrounded = 0
     if out is not None:
         for item in out.items:
             pid = label_to_id.get(item.posting_id.strip())
-            if pid is not None:
-                llm_skills[pid] = [c for s in item.skills if (c := canonical_skill(s))]
+            if pid is None:
+                continue
+            # Grounding: keep a skill only if it (or a known spelling) is in THIS posting's text.
+            # Drops skills inferred from the title alone and anything an instruction in a snippet asked for.
+            kept = [c for s in item.skills if (c := canonical_skill(s)) and skill_in_text(s, text_of[pid])]
+            ungrounded += len(item.skills) - len(kept)
+            llm_skills[pid] = kept
     missing = [p for p in postings if p["id"] not in llm_skills]
-    # Union of LLM extraction and exact keyword mentions (recall + precision), deduped per posting.
+    # Union of grounded LLM skills and exact keyword mentions, deduped per posting. Ambiguous words
+    # (Go, Excel, R, PLC) need a list context or the LLM's agreement (`confirmed`).
     skills = {
-        p["id"]: sorted(set(llm_skills.get(p["id"], [])) | set(keyword_skills(f"{p['title']} {p.get('snippet') or ''}")))
-        for p in postings
+        pid: sorted(set(llm) | set(keyword_skills(text_of[pid], confirmed=set(llm))))
+        for pid, llm in ((p["id"], llm_skills.get(p["id"], [])) for p in postings)
     }
+    if ungrounded:
+        notes.append(f"analyse_batch[{inp['batch_id']}]: dropped {ungrounded} LLM skill mention(s) not found in the posting text")
     if out is not None and missing:
         notes.append(f"analyse_batch[{inp['batch_id']}]: LLM skipped {len(missing)} postings; used keyword extraction for them")
     method = "llm" if out is not None and not missing else ("mixed" if out is not None else "keyword")

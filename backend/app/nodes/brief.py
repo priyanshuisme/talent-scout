@@ -27,6 +27,16 @@ from app.state import ScoutState
 from app.stats import NO_EVIDENCE_REASON, MarketStats, pct
 
 TOP_SKILLS_IN_BRIEF = 5
+# A skill is only RECOMMENDED for the job description with enough evidence behind it: at least this
+# many postings AND this share of all analysed postings (thin snippets make rarer mentions noise).
+MIN_SKILL_POSTINGS = 5
+MIN_SKILL_SHARE = 0.05
+
+
+def recommended_skills(st: MarketStats) -> list[str]:
+    """Top skills that clear the evidence bar (may be empty: then the brief says there is no clear signal)."""
+    n = st.n_relevant or 1
+    return [s for s, c in st.top_skills if c >= MIN_SKILL_POSTINGS and c / n >= MIN_SKILL_SHARE][:TOP_SKILLS_IN_BRIEF]
 
 
 def build_facts(st: MarketStats, role: str, location: str) -> list[dict[str, Any]]:
@@ -68,9 +78,12 @@ def build_facts(st: MarketStats, role: str, location: str) -> list[dict[str, Any
         "disclose usable pay.", sal.n_postings, confidence_for(sal.n_postings))
 
     if st.top_skills:
-        top = ", ".join(f"{s} ({pct(c, n)})" for s, c in st.top_skills[:TOP_SKILLS_IN_BRIEF])
-        # Snippets are short excerpts, so skill evidence is capped at Medium (see confidence.py).
-        add("skills", f"Most requested skills: {top} of {n} postings.", n, confidence_for(n, cap="Medium"))
+        top = ", ".join(f"{s} ({c} postings, {pct(c, n)})" for s, c in st.top_skills[:TOP_SKILLS_IN_BRIEF])
+        with_any = st.n_postings_with_skills
+        # Evidence = postings that actually name the skill, not all postings: confidence follows the
+        # TOP skill's count, and snippets are short, so skills are capped at Medium (see confidence.py).
+        add("skills", f"Most requested skills: {top}; {with_any} of {n} postings mention any skill.",
+            with_any, confidence_for(st.top_skills[0][1], cap="Medium"))
 
     if st.top_employers:
         emps = ", ".join(f"{e} ({c})" for e, c in st.top_employers[:3])
@@ -185,7 +198,11 @@ def write_brief(state: ScoutState) -> dict[str, Any]:
             f"Middle 50% (25th-75th percentile) of {sal.n_disclosed} disclosed salaries, annualised, in {sal.currency}"
             if sal.n_disclosed else "No usable pay data in the postings"
         ),
-        top_skills=[s for s, _ in st.top_skills[:TOP_SKILLS_IN_BRIEF]],
+        top_skills=recommended_skills(st),
+        top_skills_basis=(
+            f"Skills named in at least {MIN_SKILL_POSTINGS} postings and {MIN_SKILL_SHARE:.0%} of the {st.n_relevant} analysed "
+            f"({st.n_postings_with_skills} mention any skill)"
+        ),
     )
 
     qa = state.get("qa_history", [])

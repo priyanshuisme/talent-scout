@@ -69,7 +69,7 @@ Every state field, node and edge is explained in [backend/ARCHITECTURE.md](backe
 cd backend
 uv venv --python 3.12 .venv && uv pip install -r requirements.txt   # or: python -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp .env.example .env            # add your keys (see below)
-.venv/bin/python -m pytest      # 143 tests, network blocked, ~2 s
+.venv/bin/python -m pytest      # 151 tests, network blocked, ~2 s
 
 # Frontend
 cd ../frontend

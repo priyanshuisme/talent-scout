@@ -131,6 +131,7 @@ class Recommendations(BaseModel):
     salary_band: str | None = Field(description="Middle 50% of annual pay, or None if no pay data")
     salary_band_basis: str = Field(default="", description="How the band was computed")
     top_skills: list[str] = Field(default_factory=list, description="Skills to lead the job description with")
+    top_skills_basis: str = Field(default="", description="Which skills qualified, and why (evidence threshold)")
 
 
 class HiringOutlook(BaseModel):
