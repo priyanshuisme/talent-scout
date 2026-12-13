@@ -18,7 +18,7 @@ cp .env.example .env                   # then add GOOGLE_API_KEY (optional: GROQ
 
 .venv/bin/python -m pytest             # 100+ tests, network blocked, ~1 s
 .venv/bin/python -m app.cli "Data Analyst, Bangalore"     # offline fixtures, pauses for plan approval
-.venv/bin/python -m app.cli "Engineer, Texas"             # asks clarifying questions first
+.venv/bin/python -m app.cli "Engineer, Karnataka"         # asks clarifying questions first
 .venv/bin/uvicorn app.api:app --reload --port 8000         # API for the frontend
 ```
 
@@ -28,11 +28,11 @@ deterministic heuristics replace the LLM. The brief's run notes always say which
 ## CLI
 
 ```bash
-python -m app.cli "Engineer, Texas"                         # interactive: answer questions, approve/edit plan
+python -m app.cli "Engineer, Karnataka"                     # interactive: answer questions, approve/edit plan
 python -m app.cli --role "Data Analyst" --location Bangalore --currency USD --auto-approve
-python -m app.cli "Engineer, Texas" --answer role_discipline=Software --answer location_scope=Austin --auto-approve
+python -m app.cli "Engineer, Karnataka" --answer role_discipline=Software --answer location_scope=Bangalore --auto-approve
 python -m app.cli "Data Analyst, Bangalore" --auto-approve --out ../samples/clear_run   # saves brief.json/.md + questions.json
-python -m app.cli "Engineer, Texas" --answer "1=Software Engineer in Austin, TX" --plan-titles "Software Engineer,Software Developer" --plan-location "Austin, TX"
+python -m app.cli "Engineer, Karnataka" --answer "1=Software Engineer" --answer "2=Bangalore" --plan-titles "Software Engineer,Software Developer" --plan-location "Bangalore"
 python -m app.cli --budget                                   # today's live Jooble usage
 ```
 
@@ -45,7 +45,7 @@ Every run ends with a budget report (`live calls used today / cap`).
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/runs` | Start a run. Body: `{"raw_request": "Engineer, Texas"}` or `{"role", "location", "seniority", "work_mode", "currency", "user_id"}`. Returns `thread_id`. |
+| POST | `/runs` | Start a run. Body: `{"raw_request": "Engineer, Karnataka"}` or `{"role", "location", "seniority", "work_mode", "currency", "user_id"}`. Returns `thread_id`. |
 | GET | `/runs/{id}/stream?after=<seq>` | SSE: `status`, `node` (progress), `pause`, `done`, `error`. Replays events after `seq`; **ends at each pause**, so reconnect after resuming. |
 | POST | `/runs/{id}/resume` | Clarify pause: `{"answers": {"<question_id>": "..."}}`. Plan pause: `{"approved": true}` or `{"plan": {"title_variants": [...], ...}}`. |
 | GET | `/runs/{id}` | Status, pause payload, plan, Q&A, counts, final brief (JSON + Markdown). |

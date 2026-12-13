@@ -25,8 +25,8 @@ export const EXAMPLE_RUNS: ExampleRun[] = [
   },
   {
     id: 'ambiguous_run',
-    title: 'Engineer, Texas',
-    description: 'Ambiguous: the agent asked which engineer and where',
+    title: 'Engineer, Karnataka',
+    description: 'Ambiguous: the agent asked which engineer and which city',
     load: async () => ({
       brief: JSON.parse((await import('./ambiguous_run.brief.json?raw')).default) as MarketBrief,
       markdown: (await import('./ambiguous_run.brief.md?raw')).default,

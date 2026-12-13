@@ -61,7 +61,7 @@ Jooble responses are not.
      Adjust it if your Vercel project has another name.
    - Save; the service redeploys.
 7. Open the Vercel URL. The header pill should say **Live data**; after an idle period it says **Waking server…** first.
-   Run "Data Analyst, Bangalore", then "Engineer, Texas".
+   Run "Data Analyst, Bangalore", then "Engineer, Karnataka".
 
 `VITE_API_URL` is baked in at build time. If the backend URL changes, update it and **redeploy** the frontend.
 

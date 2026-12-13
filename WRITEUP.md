@@ -21,7 +21,7 @@ Gemini to Groq, then to deterministic heuristics, so a run never crashes and eve
 
 ## Human-in-the-loop
 The agent pauses twice with `interrupt()`. **Clarify** fires when the role or location is ambiguous ("Engineer",
-"Texas"). An LLM check is backed by rule-based guardrails, and it asks 1-3 questions with suggested options. **Approve
+"Karnataka"). An LLM check is backed by rule-based guardrails, and it asks 1-3 questions with suggested options. **Approve
 plan** fires before any API budget is spent, and the user can edit titles, location, date range or pages (edits are
 validated and clamped) or reject the plan. Rejecting, or cancelling at either pause, routes the graph to END, so
 nothing is fetched. The checkpointer saves state after every node, so resuming is
@@ -34,7 +34,8 @@ this by killing the server mid-pause. A LangGraph Store remembers preferences su
 - **Thin skill evidence.** Jooble returns ~270-character snippets. In the Bangalore sample only 72 of 211 postings
   mention any skill, so shares like "SQL 13%" are lower bounds. Skill insights are capped at Medium, skills the LLM
   names must appear in the posting text, and only skills in 5+ postings and 5%+ of them are recommended (in
-  Austin that leaves just Java). Ambiguous words (Go, Excel, R, PLC) count only in a skills list, so a real
+  the Bangalore software-engineer sample that leaves Python, Java, React, Go and Microservices, after 13 LLM skills
+  not found in their postings were dropped). Ambiguous words (Go, Excel, R, PLC) count only in a skills list, so a real
   "experience with Go" in prose can be missed unless the LLM also finds it.
 - **Sparse, messy pay.** Only 8% of Bangalore postings (17 of 209, interns excluded) disclose pay, so that band rests
   on 17 points.
@@ -48,7 +49,7 @@ this by killing the server mid-pause. A LangGraph Store remembers preferences su
 - **Proxy outlook.** The label uses demand-side rules with hand-set thresholds. We see openings, not candidates.
   Market size is estimated from Jooble's own total (loose keyword matches) scaled by the relevant share, so it is
   approximate. Jooble's date is "posted or refreshed", which flatters freshness.
-- **Exact-match cache.** "Austin, TX" and "Austin, Texas" are different requests, so a re-phrased plan misses the
+- **Exact-match cache.** "Bangalore" and "Bengaluru" are different requests, so a re-phrased plan misses the
   cache and needs live calls.
 - **Free tiers.** Gemini and Groq rate-limit. Fallbacks keep runs alive, but heuristic prose is plainer.
 

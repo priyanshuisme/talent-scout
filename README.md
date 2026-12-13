@@ -16,7 +16,7 @@ number in the brief back to real job postings.
 1. **Intake** a role and location, plus optional seniority, work mode and currency. Remembered preferences
    (e.g. "report in INR") are applied.
 2. **Clarify (pause 1).** If the request is ambiguous ("Engineer" could be software, civil or mechanical;
-   "Texas" is many markets), the graph pauses and asks 1-3 questions, then resumes with your answers. It asks
+   "Karnataka" is a whole state), the graph pauses and asks 1-3 questions, then resumes with your answers. It asks
    at most 2 rounds; after that it proceeds with stated assumptions.
 3. **Plan + approve (pause 2).** It drafts a search plan (title variants, location, date range), which you
    approve or edit before any jobs-API call is made.
@@ -130,7 +130,7 @@ cd frontend && npm run dev
 # Or the CLI, which handles both pauses in the terminal
 cd backend
 .venv/bin/python -m app.cli "Data Analyst, Bangalore"
-.venv/bin/python -m app.cli "Engineer, Texas"
+.venv/bin/python -m app.cli "Engineer, Karnataka"
 .venv/bin/python -m app.cli "Data Analyst, Bangalore" --sources jooble,fixture --allow-live   # live Jooble data
 .venv/bin/python -m app.cli --budget                                                         # live calls used today
 ```

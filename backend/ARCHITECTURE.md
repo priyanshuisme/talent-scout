@@ -27,7 +27,7 @@ makes pausing possible. Values are plain JSON so any checkpointer can store them
 
 | Field | Set by | What it holds / why it exists |
 |---|---|---|
-| `raw_request` | caller | Free text like "Engineer, Texas" (optional alternative to `request`) |
+| `raw_request` | caller | Free text like "Engineer, Karnataka" (optional alternative to `request`) |
 | `request` | intake, check_clarity | `HiringRequest`: role, location, seniority, work_mode, currency (+ where it came from), country. Updated with the resolved role/location after clarification |
 | `user_id` | intake | Key into long-term memory |
 | `preferences` | intake | Remembered prefs loaded from the Store (currency, country) |
@@ -59,7 +59,7 @@ makes pausing possible. Values are plain JSON so any checkpointer can store them
 | Node | What it does |
 |---|---|
 | **intake** | Parses the request, loads preferences from the **Store** (currency: explicit > remembered > location default), saves explicit ones back, and records applied prefs as assumptions |
-| **check_clarity** | LLM `ClarityCheck` (structured output). It folds in prior answers. A rule-based guardrail adds questions on the first pass (one-word roles like "Engineer", whole-state locations like "Texas"). Once 2 rounds are used it stops asking and proceeds with the most common interpretation, recorded as an assumption. Without an LLM, the rules work alone |
+| **check_clarity** | LLM `ClarityCheck` (structured output). It folds in prior answers. A rule-based guardrail adds questions on the first pass (one-word roles like "Engineer", whole-state locations like "Karnataka"). Once 2 rounds are used it stops asking and proceeds with the most common interpretation, recorded as an assumption. Without an LLM, the rules work alone |
 | **clarify** | **Pause #1.** `interrupt({"type": "clarify", "questions": [...]})`. The run is checkpointed and stops. `Command(resume=answers)` on the same `thread_id` makes `interrupt()` return the answers. Code before `interrupt()` re-runs on resume, so it has no side effects. `Command(resume={"cancel": true})` sets `cancelled` and the run ends |
 | **plan_search** | LLM proposes a `SearchPlan`. `clamp_plan` enforces ≤3 variants and ≤2 pages in code |
 | **approve_plan** | **Pause #2.** Shows the plan before any budget is spent. Resume with `True` (approve), edits, or a rejection (`False`, "no", `{"approved": false}`, `{"cancel": true}`), which ends the run with nothing fetched. Edits are validated by Pydantic and clamped, and an invalid edit keeps the proposal with a warning |
@@ -67,7 +67,7 @@ makes pausing possible. Values are plain JSON so any checkpointer can store them
 | **broaden_search** | Retry 1 widens the location (city → its state → country) and doubles the date range. Retry 2 drops niche qualifiers from long titles. It never broadens to a one-word family title ("Engineer"), because that would be a different job. If a location cannot be widened (unknown city) retry 1 generalises titles instead, and when nothing can change the remaining retries are used up rather than repeating the same searches |
 | **analyse_batch** | Runs once per batch, **in parallel**. LLM `SkillExtraction`: skills per posting_id, canonical names, unknown ids ignored. **Grounding:** an LLM skill is kept only if it (or a known spelling) appears in that posting's text (`skill_in_text`), which drops title-inferred skills and anything a snippet's hidden instructions asked for. Each posting's skills = grounded LLM skills ∪ exact keyword mentions (on live data the LLM alone missed explicit mentions). Ambiguous words (Go, Excel, R, PLC) count only in a list of skills or when the LLM agrees |
 | **merge_analysis** | **Reduce.** Merges skills across batches and counts each skill **once per posting** (`skills.py` merges Postgres = PostgreSQL). `stats.py` computes demand, recency, employers, and salary (one currency, annual, median + IQR, disclosure share; intern/trainee stipends are left out of pay), plus the market-size estimate. Applies the outlook rule |
-| **write_brief** | Names the area actually searched (e.g. "Texas (widened from Austin)"). Builds numbered **facts** from stats, each with n and a code-assigned confidence. The LLM writes only the prose (`BriefNarrative`). **Guard:** any sentence containing a number not present in its fact is replaced by the fact text. The outlook label comes from the rule, and the LLM only explains it. Renders JSON + Markdown |
+| **write_brief** | Names the area actually searched (e.g. "Karnataka (widened from Mysore)"). Builds numbered **facts** from stats, each with n and a code-assigned confidence. The LLM writes only the prose (`BriefNarrative`). **Guard:** any sentence containing a number not present in its fact is replaced by the fact text. The outlook label comes from the rule, and the LLM only explains it. Renders JSON + Markdown |
 
 ## Edges and the two decisions (`app/graph.py`)
 

@@ -1,70 +1,74 @@
 {
   "role": "Software Engineer",
-  "location": "Austin, TX",
-  "generated_at": "2026-12-13T06:55:48.632693Z",
-  "summary": "The talent market for Software Engineer in Austin, TX features robust activity with 258 relevant postings analysed and about 2324 matching openings on the job board. Median advertised pay sits at $169k per year, and hiring looks competitive given that 82% of postings were updated in the last 30 days among 113 distinct employers.",
+  "location": "Bangalore",
+  "generated_at": "2026-12-13T07:29:34.197769Z",
+  "summary": "The talent market for Software Engineer in Bangalore features high demand with about 11274 matching openings on the job board and 328 relevant postings analysed. Median advertised pay is ₹14.6 L per year, though only 4 percent of postings disclose usable pay. Hiring will be competitive as many employers are actively recruiting for this profile right now.",
   "insights": [
     {
-      "text": "Out of 258 relevant Software Engineer postings found in Austin, TX, 212 dated postings were posted or refreshed in the last 30 days while the job board reports about 2324 matching openings in total.",
+      "text": "We analyzed 328 relevant Software Engineer postings in Bangalore, with the job board reporting about 11274 matching openings in total.",
       "confidence": "High",
-      "n_postings": 258,
+      "n_postings": 328,
       "topic": "demand"
     },
     {
-      "text": "The median advertised pay is $169k per year with a middle 50% range of $150k - $190k, based on 89 postings that state pay.",
-      "confidence": "High",
-      "n_postings": 89,
-      "topic": "compensation"
-    },
-    {
-      "text": "Only 36% of postings, representing 89 of 249, disclose usable pay for candidates to review.",
-      "confidence": "High",
-      "n_postings": 249,
-      "topic": "compensation"
-    },
-    {
-      "text": "Top requested skills include Java, Agile, Linux, AWS, and C++, though only 51 of 258 postings mention any skill.",
+      "text": "Median advertised pay is ₹14.6 L per year, with a middle 50% range of ₹7.6 L to ₹21.8 L based on 12 postings.",
       "confidence": "Medium",
-      "n_postings": 51,
+      "n_postings": 12,
+      "topic": "compensation"
+    },
+    {
+      "text": "Only 4 percent of postings, representing 12 of 328, disclose usable pay.",
+      "confidence": "High",
+      "n_postings": 328,
+      "topic": "compensation"
+    },
+    {
+      "text": "Python is the most requested skill appearing in 81 postings, followed by Java in 47 postings.",
+      "confidence": "Medium",
+      "n_postings": 195,
       "topic": "skills"
     },
     {
-      "text": "Top hiring employers include Apple Inc with 33, Base Power with 13, and Cloudflare, Inc with 10 across 113 employers, with the top 5 employers accounting for 27% of postings.",
+      "text": "Hiring is distributed across 257 employers, led by top employers such as Cisco with 8 postings.",
       "confidence": "High",
-      "n_postings": 258,
+      "n_postings": 328,
       "topic": "employers"
     },
     {
-      "text": "The median posting was posted or refreshed 4.1 days ago, with 139 posted or refreshed in the last 7 days.",
+      "text": "The median posting was posted or refreshed 12.3 days ago, and 81 were posted or refreshed in the last 7 days.",
       "confidence": "High",
-      "n_postings": 258,
+      "n_postings": 328,
       "topic": "recency"
     },
     {
-      "text": "Note that pay data excludes 9 intern or trainee postings, while 7 hourly or monthly rates were annualised.",
-      "confidence": "High",
-      "n_postings": 89,
+      "text": "Note that 1 hourly or monthly rate was annualised for the pay data caveat.",
+      "confidence": "Medium",
+      "n_postings": 12,
       "topic": "data"
     }
   ],
   "recommendations": {
     "job_title": "Software Engineer",
-    "salary_band": "$150k - $190k per year",
-    "salary_band_basis": "Middle 50% (25th-75th percentile) of 89 disclosed salaries, annualised, in USD",
+    "salary_band": "₹7.6 L - ₹21.8 L per year",
+    "salary_band_basis": "Middle 50% (25th-75th percentile) of 12 disclosed salaries, annualised, in INR",
     "top_skills": [
-      "Java"
+      "Python",
+      "Java",
+      "React",
+      "Go",
+      "Microservices"
     ],
-    "top_skills_basis": "Skills named in at least 5 postings and 5% of the 258 analysed (51 mention any skill)"
+    "top_skills_basis": "Skills named in at least 5 postings and 5% of the 328 analysed (195 mention any skill)"
   },
   "hiring_outlook": {
     "label": "Competitive",
-    "reason": "The market is competitive due to 258 relevant postings analysed, about 2324 matching openings on the job board, 113 distinct employers, 82% posted or refreshed in the last 30 days, and many employers hiring for the same profile right now.",
+    "reason": "The market is competitive due to 328 relevant postings analysed, about 11274 matching openings on the job board, 257 distinct employers, and 81% posted or refreshed in the last 30 days.",
     "confidence": "High"
   },
   "run_notes": {
     "questions_asked": [
       "What type of engineering discipline are you hiring for?",
-      "Which city or metro area in Texas are you targeting?"
+      "Which city or metro area in Karnataka is the target location?"
     ],
     "answers_given": [
       {
@@ -75,110 +79,112 @@
       },
       {
         "round": 1,
-        "question": "Which city or metro area in Texas are you targeting?",
-        "answer": "Austin, TX",
+        "question": "Which city or metro area in Karnataka is the target location?",
+        "answer": "Bangalore",
         "vague": false
       }
     ],
-    "postings_analysed": 258,
-    "postings_fetched": 513,
-    "duplicates_removed": 41,
+    "postings_analysed": 328,
+    "postings_fetched": 536,
+    "duplicates_removed": 64,
     "assumptions": [
-      "Search plan edited by user: ['Software Engineer', 'Software Developer', 'Full Stack Engineer'] in Austin, TX."
+      "Engineer = Software Engineer based on user response",
+      "Karnataka = Bangalore based on user response"
     ],
     "warnings": [],
     "data_sources": {
-      "jooble": 258
+      "jooble": 328
     },
     "demo_data": false,
-    "live_api_calls": 0,
+    "live_api_calls": 6,
     "broaden_retries": 0,
     "retries_exhausted": false,
-    "plan_edited_by_user": true,
-    "analysis_batches": 3,
+    "plan_edited_by_user": false,
+    "analysis_batches": 4,
     "llm_fallbacks": [
-      "analyse_batch[0]: gemini:gemini-3.5-flash-lite failed (attempt 1): 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, hea",
-      "analyse_batch[0]: succeeded with gemini:gemini-3.5-flash-lite (attempt 2)",
-      "analyse_batch[2]: dropped 1 LLM skill mention(s) not found in the posting text"
+      "analyse_batch[0]: dropped 1 LLM skill mention(s) not found in the posting text",
+      "analyse_batch[1]: dropped 3 LLM skill mention(s) not found in the posting text",
+      "analyse_batch[2]: dropped 8 LLM skill mention(s) not found in the posting text",
+      "analyse_batch[3]: dropped 1 LLM skill mention(s) not found in the posting text"
     ]
   },
   "evidence": {
     "stats": {
-      "n_fetched": 513,
-      "n_duplicates_removed": 41,
+      "n_fetched": 536,
+      "n_duplicates_removed": 64,
       "n_unique": 472,
-      "n_relevant": 258,
-      "distinct_employers": 113,
+      "n_relevant": 328,
+      "distinct_employers": 257,
       "top_employers": [
         [
-          "Apple Inc",
-          33
+          "Cisco",
+          8
         ],
         [
-          "Base Power",
-          13
-        ],
-        [
-          "Cloudflare, Inc",
-          10
-        ],
-        [
-          "Braze",
+          "PradeepIT Consulting Services",
           7
         ],
         [
-          "Applied Materials",
+          "HiringBlaze",
           6
         ],
         [
-          "Avride",
-          6
-        ],
-        [
-          "Charles Schwab",
-          6
-        ],
-        [
-          "Neuralink",
-          6
-        ],
-        [
-          "Q2",
-          6
-        ],
-        [
-          "PayPal",
+          "Cisco Live",
           5
+        ],
+        [
+          "NetApp",
+          4
+        ],
+        [
+          "accompany health",
+          3
+        ],
+        [
+          "AppsForBharat",
+          3
+        ],
+        [
+          "CLANX",
+          3
+        ],
+        [
+          "Coupang Internal",
+          3
+        ],
+        [
+          "JP Morgan Chase & Co.",
+          3
         ]
       ],
-      "top5_employer_share": 0.26953125,
-      "top5_employer_count": 69,
-      "n_with_company": 256,
+      "top5_employer_share": 0.09146341463414634,
+      "top5_employer_count": 30,
+      "n_with_company": 328,
       "recency": {
-        "n_with_date": 258,
-        "last_7_days": 139,
-        "last_30_days": 212,
-        "older_than_30_days": 46,
-        "share_last_30_days": 0.8217054263565892,
-        "median_age_days": 4.1,
-        "newest": "2026-12-12T02:11:45.741843Z",
-        "oldest": "2026-10-15T00:00:00Z",
+        "n_with_date": 328,
+        "last_7_days": 81,
+        "last_30_days": 267,
+        "older_than_30_days": 61,
+        "share_last_30_days": 0.8140243902439024,
+        "median_age_days": 12.3,
+        "newest": "2026-12-13T05:54:13.810000Z",
+        "oldest": "2026-10-14T08:13:39.456141Z",
         "age_buckets": [
           {
             "label": "0-7 days",
-            "count": 139
+            "count": 81
           },
           {
             "label": "8-14 days",
-            "count": 39
+            "count": 107
           },
           {
             "label": "15-30 days",
-            "count": 34
+            "count": 79
           },
           {
             "label": "31-60 days",
-            "count": 46
+            "count": 61
           },
           {
             "label": "60+ days",
@@ -187,193 +193,208 @@
         ]
       },
       "salary": {
-        "currency": "USD",
+        "currency": "INR",
         "period": "year",
-        "n_postings": 249,
-        "n_disclosed": 89,
-        "disclosure_share": 0.357429718875502,
-        "median": 169050.0,
-        "p25": 150000.0,
-        "p75": 190000.0,
-        "min": 20400.0,
-        "max": 276000.0,
+        "n_postings": 328,
+        "n_disclosed": 12,
+        "disclosure_share": 0.036585365853658534,
+        "median": 1462500.0,
+        "p25": 757500.0,
+        "p75": 2175000.0,
+        "min": 350000.0,
+        "max": 4000000.0,
         "n_period_inferred": 0,
         "n_converted": 0,
-        "n_hourly_or_monthly": 7,
+        "n_hourly_or_monthly": 1,
         "n_excluded": 0,
         "fx_date": "2026-11",
         "histogram": [
           {
             "lo": 0.0,
-            "hi": 50000.0,
-            "count": 2
+            "hi": 500000.0,
+            "count": 3
           },
           {
-            "lo": 50000.0,
-            "hi": 100000.0,
+            "lo": 500000.0,
+            "hi": 1000000.0,
             "count": 1
           },
           {
-            "lo": 100000.0,
-            "hi": 150000.0,
-            "count": 19
+            "lo": 1000000.0,
+            "hi": 1500000.0,
+            "count": 2
           },
           {
-            "lo": 150000.0,
-            "hi": 200000.0,
-            "count": 47
+            "lo": 1500000.0,
+            "hi": 2000000.0,
+            "count": 2
           },
           {
-            "lo": 200000.0,
-            "hi": 250000.0,
-            "count": 16
+            "lo": 2000000.0,
+            "hi": 2500000.0,
+            "count": 3
           },
           {
-            "lo": 250000.0,
-            "hi": 300000.0,
-            "count": 4
+            "lo": 2500000.0,
+            "hi": 3000000.0,
+            "count": 0
+          },
+          {
+            "lo": 3000000.0,
+            "hi": 3500000.0,
+            "count": 0
+          },
+          {
+            "lo": 3500000.0,
+            "hi": 4000000.0,
+            "count": 0
+          },
+          {
+            "lo": 4000000.0,
+            "hi": 4500000.0,
+            "count": 1
           }
         ]
       },
       "top_skills": [
         [
-          "Java",
-          13
-        ],
-        [
-          "Agile",
-          6
-        ],
-        [
-          "Linux",
-          6
-        ],
-        [
-          "AWS",
-          4
-        ],
-        [
-          "C++",
-          4
-        ],
-        [
           "Python",
-          4
+          81
         ],
         [
-          "Kubernetes",
-          3
-        ],
-        [
-          ".NET",
-          2
-        ],
-        [
-          "C",
-          2
-        ],
-        [
-          "CI/CD",
-          2
-        ],
-        [
-          "Go",
-          2
-        ],
-        [
-          "IOS",
-          2
-        ],
-        [
-          "Microservices",
-          2
-        ],
-        [
-          "PostgreSQL",
-          2
+          "Java",
+          47
         ],
         [
           "React",
-          2
+          30
+        ],
+        [
+          "Go",
+          25
+        ],
+        [
+          "Microservices",
+          19
+        ],
+        [
+          "AWS",
+          17
+        ],
+        [
+          "Node.js",
+          17
+        ],
+        [
+          "Spring Boot",
+          9
+        ],
+        [
+          "React Native",
+          8
+        ],
+        [
+          ".NET",
+          7
+        ],
+        [
+          "Agile",
+          7
+        ],
+        [
+          "Azure",
+          7
+        ],
+        [
+          "PostgreSQL",
+          7
+        ],
+        [
+          "TypeScript",
+          6
+        ],
+        [
+          "C#",
+          5
         ]
       ],
-      "n_postings_with_skills": 51,
+      "n_postings_with_skills": 195,
       "sources": {
-        "jooble": 258
+        "jooble": 328
       },
-      "n_interns_excluded_from_pay": 9,
-      "market_total": 4252,
-      "est_market_openings": 2324
+      "n_interns_excluded_from_pay": 0,
+      "market_total": 16224,
+      "est_market_openings": 11274
     },
     "outlook_signals": [
-      "258 relevant postings analysed",
-      "about 2324 matching openings on the job board",
-      "113 distinct employers",
-      "82% posted or refreshed in the last 30 days",
+      "328 relevant postings analysed",
+      "about 11274 matching openings on the job board",
+      "257 distinct employers",
+      "81% posted or refreshed in the last 30 days",
       "many employers hiring for the same profile right now"
     ],
     "plan": {
       "title_variants": [
         "Software Engineer",
         "Software Developer",
-        "Full Stack Engineer"
+        "Backend Engineer"
       ],
-      "location": "Austin, TX",
-      "country": "US",
+      "location": "Bangalore",
+      "country": "IN",
       "date_range_days": 60,
       "target_postings": 150,
       "pages_per_search": 2,
-      "rationale": "These two titles capture the vast majority of standard software engineering job postings in the Austin market."
+      "rationale": "These three titles capture the vast majority of software engineering openings in the Bangalore market while avoiding noise from unrelated disciplines."
     },
     "facts": [
       {
         "id": "F1",
         "topic": "demand",
-        "statement": "258 relevant Software Engineer postings were found in Austin, TX (41 duplicates removed); 212 of 258 dated postings were posted or refreshed in the last 30 days; the job board reports about 2324 matching openings in total.",
-        "n": 258,
+        "statement": "328 relevant Software Engineer postings were found in Bangalore (64 duplicates removed); 267 of 328 dated postings were posted or refreshed in the last 30 days; the job board reports about 11274 matching openings in total.",
+        "n": 328,
         "confidence": "High"
       },
       {
         "id": "F2",
         "topic": "compensation",
-        "statement": "Median advertised pay is $169k per year (middle 50%: $150k - $190k), based on 89 postings that state pay.",
-        "n": 89,
-        "confidence": "High"
+        "statement": "Median advertised pay is ₹14.6 L per year (middle 50%: ₹7.6 L - ₹21.8 L), based on 12 postings that state pay.",
+        "n": 12,
+        "confidence": "Medium"
       },
       {
         "id": "F3",
         "topic": "compensation",
-        "statement": "36% of postings (89 of 249) disclose usable pay.",
-        "n": 249,
+        "statement": "4% of postings (12 of 328) disclose usable pay.",
+        "n": 328,
         "confidence": "High"
       },
       {
         "id": "F4",
         "topic": "skills",
-        "statement": "Most requested skills: Java (13 postings, 5%), Agile (6 postings, 2%), Linux (6 postings, 2%), AWS (4 postings, 2%), C++ (4 postings, 2%); 51 of 258 postings mention any skill.",
-        "n": 51,
+        "statement": "Most requested skills: Python (81 postings, 25%), Java (47 postings, 14%), React (30 postings, 9%), Go (25 postings, 8%), Microservices (19 postings, 6%); 195 of 328 postings mention any skill.",
+        "n": 195,
         "confidence": "Medium"
       },
       {
         "id": "F5",
         "topic": "employers",
-        "statement": "Top hiring employers: Apple Inc (33), Base Power (13), Cloudflare, Inc (10) across 113 employers; the top 5 employers account for 27% of postings.",
-        "n": 258,
+        "statement": "Top hiring employers: Cisco (8), PradeepIT Consulting Services (7), HiringBlaze (6) across 257 employers; the top 5 employers account for 9% of postings.",
+        "n": 328,
         "confidence": "High"
       },
       {
         "id": "F6",
         "topic": "recency",
-        "statement": "The median posting was posted or refreshed 4.1 days ago; 139 were posted or refreshed in the last 7 days.",
-        "n": 258,
+        "statement": "The median posting was posted or refreshed 12.3 days ago; 81 were posted or refreshed in the last 7 days.",
+        "n": 328,
         "confidence": "High"
       },
       {
         "id": "F7",
         "topic": "data",
-        "statement": "Pay data caveat: 9 intern or trainee postings were left out of the pay figures (stipends, not salaries); 7 hourly or monthly rates were annualised.",
-        "n": 89,
-        "confidence": "High"
+        "statement": "Pay data caveat: 1 hourly or monthly rate was annualised.",
+        "n": 12,
+        "confidence": "Medium"
       }
     ]
   }

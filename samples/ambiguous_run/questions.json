@@ -5,29 +5,29 @@
       {
         "id": "role_discipline",
         "question": "What type of engineering discipline are you hiring for?",
-        "why": "Different engineering fields have completely different pay scales and required skills.",
+        "why": "Different engineering fields have vastly different skills, demand, and pay scales.",
         "options": [
           "Software Engineer",
           "Civil Engineer",
           "Mechanical Engineer",
-          "Electrical Engineer"
+          "Data Engineer"
         ]
       },
       {
         "id": "location_scope",
-        "question": "Which city or metro area in Texas are you targeting?",
-        "why": "Texas has multiple distinct job markets like Austin, Dallas, and Houston.",
+        "question": "Which city or metro area in Karnataka is the target location?",
+        "why": "Salary benchmarks and job volumes vary significantly across cities within a state.",
         "options": [
-          "Austin, TX",
-          "Dallas, TX",
-          "Houston, TX",
-          "All of Texas"
+          "Bengaluru",
+          "Mysuru",
+          "Mangaluru",
+          "Entire State of Karnataka"
         ]
       }
     ],
     "answers": {
       "role_discipline": "Software Engineer",
-      "location_scope": "Austin, TX"
+      "location_scope": "Bangalore"
     }
   }
 ]

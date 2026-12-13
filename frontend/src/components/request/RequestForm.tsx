@@ -7,7 +7,7 @@ import type { StartRunBody, WorkMode } from '../../lib/types'
 
 const EXAMPLES: { label: string; role: string; location: string; hint: string }[] = [
   { label: 'Data Analyst, Bangalore', role: 'Data Analyst', location: 'Bangalore', hint: 'Clear request: goes straight to the plan' },
-  { label: 'Engineer, Texas', role: 'Engineer', location: 'Texas', hint: 'Ambiguous: the agent will ask questions' },
+  { label: 'Engineer, Karnataka', role: 'Engineer', location: 'Karnataka', hint: 'Ambiguous: the agent will ask questions' },
 ]
 
 const CURRENCIES = ['', 'INR', 'USD', 'GBP', 'EUR', 'CAD', 'AUD', 'SGD', 'AED']
