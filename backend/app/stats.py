@@ -127,6 +127,48 @@ def filter_relevant(postings: list[Posting], title_variants: list[str]) -> list[
     return [p for p in postings if is_relevant(p, title_variants)]
 
 
+# --------------------------------------------------------------------------- seniority
+# Relevance ignores seniority words (so "Senior Data Analyst" counts for "Data Analyst"). Two
+# corrections keep the numbers honest:
+# 1. Intern/trainee pay is a stipend, not a salary: those postings count as demand but are left
+#    out of the pay figures (unless the user asked about interns).
+# 2. If the user asked for a seniority, postings whose title clearly says the opposite level are
+#    dropped ("Junior ... Intern" for a Senior request).
+INTERN_WORDS = {"intern", "interns", "internship", "trainee", "apprentice", "apprenticeship"}
+JUNIOR_WORDS = {"junior", "jr", "entry", "graduate", "fresher"} | INTERN_WORDS
+SENIOR_WORDS = {"senior", "sr", "lead", "principal", "staff", "head"}
+SENIOR_REQUESTS = {"senior", "sr", "lead", "principal", "staff"}
+JUNIOR_REQUESTS = {"junior", "jr", "entry", "entry-level", "graduate"}
+
+
+def _title_words(title: str | None) -> set[str]:
+    return set(norm_text((title or "").replace("/", " ").replace("-", " ")).split())
+
+
+def is_intern(p: Posting) -> bool:
+    """Internship / trainee / apprentice posting (stipend, not a salary)."""
+    return bool(_title_words(p.title) & INTERN_WORDS)
+
+
+def wants_interns(role: str | None, seniority: str | None) -> bool:
+    """True if the user is asking about interns/trainees themselves."""
+    return bool(_title_words(f"{role or ''} {seniority or ''}") & INTERN_WORDS)
+
+
+def seniority_conflict(p: Posting, requested: str | None) -> bool:
+    """True if the title's level clearly contradicts the requested seniority.
+    Senior/lead request: junior, entry, graduate and intern titles conflict.
+    Junior request: senior, lead, principal, staff and head titles conflict.
+    Mid-level or no seniority: nothing is dropped."""
+    req = (requested or "").strip().lower()
+    words = _title_words(p.title)
+    if req in SENIOR_REQUESTS:
+        return bool(words & JUNIOR_WORDS)
+    if req in JUNIOR_REQUESTS:
+        return bool(words & SENIOR_WORDS)
+    return False
+
+
 # --------------------------------------------------------------------------- demand
 class RecencyStats(BaseModel):
     n_with_date: int = 0
@@ -149,7 +191,10 @@ def _aware(dt: datetime) -> datetime:
 
 
 def recency_stats(postings: list[Posting], as_of: datetime | None = None) -> RecencyStats:
-    """How fresh the demand is. `as_of` defaults to now (UTC)."""
+    """How fresh the demand is. `as_of` defaults to now (UTC).
+
+    The date is Jooble's `updated` field: when the ad was posted OR last refreshed, not
+    necessarily first published. The brief therefore says "posted or refreshed"."""
     now = _aware(as_of or datetime.now(timezone.utc))
     dates = [_aware(p.posted_at) for p in postings if p.posted_at]
     if not dates:
@@ -326,10 +371,17 @@ class MarketStats(BaseModel):
     top_skills: list[tuple[str, int]] = Field(default_factory=list)  # (skill, n postings mentioning it)
     n_postings_with_skills: int = 0
     sources: dict[str, int] = Field(default_factory=dict)  # provider -> postings (e.g. jooble vs fixture)
+    n_interns_excluded_from_pay: int = 0  # intern/trainee postings left out of the pay figures (stipends)
+    market_total: int | None = None  # job board's own match count (largest page-1 totalCount of the plan's titles)
+    est_market_openings: int | None = None  # market_total x share of fetched postings that were relevant
 
 
-def market_stats(relevant: list[Posting], currency: str, as_of: datetime | None = None) -> MarketStats:
-    """Demand + compensation numbers for the relevant postings (skills are merged in later)."""
+def market_stats(
+    relevant: list[Posting], currency: str, as_of: datetime | None = None, *, include_interns_in_pay: bool = False
+) -> MarketStats:
+    """Demand + compensation numbers for the relevant postings (skills are merged in later).
+    Interns/trainees count as demand but are left out of the pay figures unless asked for."""
+    pay_pool = relevant if include_interns_in_pay else [p for p in relevant if not is_intern(p)]
     employers = top_employers(relevant, k=10)
     distinct = len({norm_company(p.company) for p in relevant if p.company})
     top5 = sum(n for _, n in employers[:5])
@@ -342,39 +394,62 @@ def market_stats(relevant: list[Posting], currency: str, as_of: datetime | None 
         top5_employer_count=top5,
         n_with_company=with_company,
         recency=recency_stats(relevant, as_of),
-        salary=salary_stats(relevant, currency),
+        salary=salary_stats(pay_pool, currency),
         sources=dict(Counter(p.source for p in relevant)),
+        n_interns_excluded_from_pay=len(relevant) - len(pay_pool),
     )
 
 
+def estimate_openings(market_total: int | None, n_relevant: int, n_unique: int) -> int | None:
+    """How many relevant openings the whole market has, not just the pages we read.
+
+    The job board reports how many postings match the search (`market_total`), but we read at most
+    3 titles x 2 pages, so `n_relevant` is capped by our own fetch depth. Scaling the board's total by
+    the share of fetched postings that turned out relevant gives a rough market size. Never below
+    what we actually saw. None when the board gave no total."""
+    if not market_total or not n_unique:
+        return None
+    return max(n_relevant, round(market_total * n_relevant / n_unique))
+
+
 # Outlook thresholds (demand-side proxies; we have no talent-supply data, see README limitations)
-NICHE_MAX_POSTINGS = 10  # fewer relevant openings than this = specialised niche
-COMPETITIVE_MIN_POSTINGS = 50  # this many fresh openings = an active market
+NICHE_MAX_OPENINGS = 10  # fewer openings than this in the whole market = specialised niche
+COMPETITIVE_MIN_OPENINGS = 50  # this many openings = an active market
 COMPETITIVE_MIN_EMPLOYERS = 15  # ...spread across many employers = they compete for the same people
-COMPETITIVE_MIN_FRESH_SHARE = 0.5  # ...and at least half posted in the last 30 days
+COMPETITIVE_MIN_FRESH_SHARE = 0.5  # ...and at least half posted or refreshed in the last 30 days
+NO_EVIDENCE_REASON = "no relevant postings were found, so there is no market evidence: this label is a default, not a finding"
 
 
 def hiring_outlook(st: MarketStats) -> tuple[str, list[str]]:
     """Rule-based label: exactly one of Favourable / Competitive / Hard to fill.
 
-    1. Very few relevant postings -> 'Hard to fill': the role is specialised, so the talent
-       pool is likely small and hires take longer (low-volume niche).
-    2. Many fresh postings spread over many employers -> 'Competitive': employers are chasing
-       the same profile, so pay and ad quality decide who hires.
-    3. Otherwise -> 'Favourable': demand is moderate or concentrated in a few employers, so
-       standard pay should be competitive.
+    Volume = the estimated openings in the whole market (`est_market_openings`, from the job board's
+    own total), falling back to the postings we analysed when the board gave no total.
+    0. No relevant postings at all -> 'Hard to fill' as a DEFAULT, with a reason that says there is no
+       evidence (the schema requires one label; the brief never presents it as a finding).
+    1. Very few openings -> 'Hard to fill': the role is specialised, so the talent pool is likely
+       small and hires take longer (low-volume niche).
+    2. Many openings, many employers, mostly fresh -> 'Competitive': employers are chasing the same
+       profile, so pay and ad quality decide who hires.
+    3. Otherwise -> 'Favourable': demand is moderate or concentrated in a few employers, so standard
+       pay should be competitive.
     Returns (label, the signals that drove it) so the brief can explain it.
     """
+    if st.n_relevant == 0:
+        return "Hard to fill", ["0 relevant postings", NO_EVIDENCE_REASON]
     fresh = st.recency.share_last_30_days or 0.0
-    signals = [
-        f"{st.n_relevant} relevant postings",
+    volume = st.est_market_openings or st.n_relevant
+    signals = [f"{st.n_relevant} relevant postings analysed"]
+    if st.est_market_openings:
+        signals.append(f"about {st.est_market_openings} matching openings on the job board")
+    signals += [
         f"{st.distinct_employers} distinct employers",
-        f"{pct(st.recency.last_30_days, st.recency.n_with_date)} posted in the last 30 days",
+        f"{pct(st.recency.last_30_days, st.recency.n_with_date)} posted or refreshed in the last 30 days",
     ]
-    if st.n_relevant < NICHE_MAX_POSTINGS:
-        return "Hard to fill", signals + [f"fewer than {NICHE_MAX_POSTINGS} openings: specialised niche"]
+    if volume < NICHE_MAX_OPENINGS:
+        return "Hard to fill", signals + [f"fewer than {NICHE_MAX_OPENINGS} openings: specialised niche"]
     if (
-        st.n_relevant >= COMPETITIVE_MIN_POSTINGS
+        volume >= COMPETITIVE_MIN_OPENINGS
         and st.distinct_employers >= COMPETITIVE_MIN_EMPLOYERS
         and fresh >= COMPETITIVE_MIN_FRESH_SHARE
     ):

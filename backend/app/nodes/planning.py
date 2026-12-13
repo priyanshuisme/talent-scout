@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from app.config import get_settings
 from app.geo import country_for_location
-from app.heuristics import heuristic_broaden, heuristic_plan, is_generic_title
+from app.heuristics import heuristic_broaden, heuristic_plan, is_cancel, is_generic_title
 from app.llm import structured_call
 from app.models import SearchPlan
 from app.prompts import BROADEN_SYSTEM, BROADEN_USER, PLAN_SYSTEM, PLAN_USER
@@ -57,14 +57,6 @@ def plan_search(state: ScoutState) -> dict[str, Any]:
     return {"plan": plan.model_dump(), "llm_notes": notes}
 
 
-def _is_approval(decision: Any) -> bool:
-    if decision is True or decision is None:
-        return True
-    if isinstance(decision, str):
-        return decision.strip().lower() in {"", "y", "yes", "ok", "approve", "approved", "go", "continue"}
-    return False
-
-
 def approve_plan(state: ScoutState) -> dict[str, Any]:
     """PAUSE #2: the user approves the plan or edits it before any API budget is spent.
 
@@ -72,6 +64,7 @@ def approve_plan(state: ScoutState) -> dict[str, Any]:
       True / "yes" / {"approved": true}            -> keep the plan
       {"plan": {...partial or full plan...}}       -> merge edits, validate, clamp to limits
       {...plan fields...} or a JSON string of them -> same as above
+      False / "no" / "reject" / {"approved": false} / {"cancel": true} -> REJECT: the run ends here
     Invalid edits are rejected (the proposed plan is kept) and a warning is recorded.
     """
     plan = state["plan"]
@@ -88,14 +81,15 @@ def approve_plan(state: ScoutState) -> dict[str, Any]:
             decision = json.loads(decision)
         except ValueError:
             pass
+    if is_cancel(decision):
+        # Rejected: end the run before any API budget is spent (route_after_approval -> END).
+        return {"cancelled": True, "warnings": ["Search plan rejected by the user; nothing was fetched."]}
 
     edits: dict[str, Any] = {}
     if isinstance(decision, dict):
         edits = decision.get("plan") if isinstance(decision.get("plan"), dict) else {
             k: v for k, v in decision.items() if k in SearchPlan.model_fields
         }
-    elif not _is_approval(decision):
-        edits = {}
 
     warnings: list[str] = []
     final = SearchPlan.model_validate(plan)
@@ -112,7 +106,6 @@ def approve_plan(state: ScoutState) -> dict[str, Any]:
     return {
         "plan": final.model_dump(),
         "original_variants": final.title_variants,
-        "plan_approved": True,
         "plan_edited": edited,
         "warnings": warnings,
         "assumptions": [f"Search plan edited by user: {final.title_variants} in {final.location}."] if edited else [],
@@ -148,9 +141,16 @@ def broaden_search(state: ScoutState) -> dict[str, Any]:
         desc = f"LLM broadened plan to {proposed.title_variants} in {proposed.location}, {proposed.date_range_days} days"
     if proposed is None or proposed.model_dump() == current.model_dump():
         proposed, desc = heuristic_broaden(current, retry, s.max_title_variants)
+    # Same titles and location = the same searches again (only the date filter changed): don't spend
+    # more retries on it. Using up the retries makes fetch_postings continue with what it has.
+    same_search = (proposed.location.lower() == current.location.lower()
+                   and [t.lower() for t in proposed.title_variants] == [t.lower() for t in current.title_variants])
+    if same_search:
+        retry = s.max_broaden_retries
+        desc += "; no wider search is possible, so no further retries"
     return {
         "plan": proposed.model_dump(),
         "broaden_retries": retry,
-        "assumptions": [f"Broadened search (retry {retry}/{s.max_broaden_retries}): {desc}."],
+        "assumptions": [f"Broadened search (retry {state.get('broaden_retries', 0) + 1}/{s.max_broaden_retries}): {desc}."],
         "llm_notes": notes,
     }

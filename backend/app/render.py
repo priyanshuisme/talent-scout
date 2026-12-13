@@ -32,7 +32,7 @@ def to_markdown(brief: MarketBrief) -> str:
         brief.summary,
         "",
         "## Hiring outlook",
-        f"**{OUTLOOK_ICON.get(o.label, '')} {o.label}**: {o.reason}",
+        f"**{OUTLOOK_ICON.get(o.label, '')} {o.label}** (confidence: {o.confidence}): {o.reason}",
         "",
         "## Insights",
         "| # | Insight | Confidence | Postings |",

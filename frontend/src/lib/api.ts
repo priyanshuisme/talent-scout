@@ -66,6 +66,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  cancel: (threadId: string) => request<{ thread_id: string }>(`/runs/${threadId}/cancel`, { method: 'POST' }),
   getRun: (threadId: string) => request<RunSnapshot>(`/runs/${threadId}`),
 }
 

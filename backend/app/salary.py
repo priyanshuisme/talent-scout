@@ -109,6 +109,10 @@ _NUMBER_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Real pay ranges stay within ~10x (₹15,000 - ₹1.5 L). A bigger gap means the second number is
+# something else (openings, years of experience) and is ignored.
+MAX_RANGE_RATIO = 20
+
 _NO_PAY_WORDS = re.compile(
     r"competitive|negotiable|not disclosed|undisclosed|doe\b|depending on experience|as per",
     re.I,
@@ -239,10 +243,16 @@ def parse_salary(text: str | None, default_currency: str | None = None) -> Parse
         return None
     values, mults = values[:2], mults[:2]
 
-    # "8-12 LPA" / "$40-60k": a magnitude only on the last number applies to all of them.
-    if mults[-1] and not any(mults[:-1]):
+    # "8-12 LPA" / "$40-60k": a magnitude written only after the last number applies to the earlier
+    # ones too, but ONLY when they are small bare numbers. "50,000 - 1 Lakh" must stay 50,000-100,000.
+    if mults[-1] and not any(mults[:-1]) and all(v < 1_000 for v in values[:-1]):
         mults = [mults[-1]] * len(mults)
     amounts = [v * _multiplier(mw) for v, mw in zip(values, mults)]
+    # A second number wildly out of scale is not part of the pay ("Up to 12 LPA, 2 openings"):
+    # keep the first number, which is where pay strings put the amount.
+    if len(amounts) == 2 and min(amounts) > 0 and max(amounts) / min(amounts) > MAX_RANGE_RATIO:
+        amounts = amounts[:1]
+        mults = mults[:1]
 
     currency = detect_currency(raw)
     currency_inferred = currency is None

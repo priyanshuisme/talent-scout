@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+
 import httpx
 import pytest
 
@@ -137,32 +139,54 @@ def test_registry_and_template_plugin():
     assert [p.name for p in get_provider_chain([])] == ["fixture"]
 
 
-def test_recorded_live_jooble_response_parses(tmp_path):
-    """The one real Jooble response we recorded: shape, cleaning, salaries, mixed timezones."""
-    import json
-    import shutil
+def _quirky_jooble_body(n: int = 60) -> dict:
+    """SYNTHETIC Jooble-shaped body that reproduces every quirk seen in the one real response we
+    inspected (no real job data is committed): HTML tags and entities, '&nbsp' without ';', CR/LF
+    runs and a leading '...', 7 fractional digits with mixed tz-aware/naive timestamps, lakh p.a.
+    salary strings next to empty/null ones, and the same ad syndicated by several boards."""
+    now = datetime.now(timezone.utc)
+    jobs = []
+    for i in range(n):
+        ts = (now - timedelta(days=i % 40)).strftime("%Y-%m-%dT%H:%M:%S") + ".9577118"
+        jobs.append({
+            "id": 9_000_000 + i,
+            "title": "<b>Data</b> Analyst&nbsp" if i % 3 else "Senior Data Analyst &amp; Reporting",
+            "location": "Bangalore",
+            "snippet": "...Strong <b>SQL</b>&nbsp;and Power BI.\r\n\r\n Excel a plus",
+            "salary": ["Rs 3 - 6 lakhs p.a.", "", None, "Rs 15 - 20 lakhs p.a."][i % 4],
+            "source": "example-board.com",
+            "type": "Full-time",
+            "link": f"https://example.invalid/job/{i}",
+            "company": f"Company {i // 2}",  # pairs share title+company+location: syndicated duplicates
+            "updated": ts + ("+00:00" if i % 2 else ""),
+        })
+    return {"totalCount": 7767, "jobs": jobs}
 
-    from app.config import get_settings
+
+def test_quirky_jooble_response_parses(tmp_path):
+    """Jooble's real-world quirks: shape, cleaning, salaries, mixed timezones, syndication, replay."""
+    import json
+
     from app.stats import dedupe, filter_relevant, recency_stats, salary_stats
     from app.tools.providers.jooble import clean_text, parse_jooble_response
 
-    src = get_settings().fixtures_dir / "live_jooble_data_analyst_bangalore.json"
-    data = json.loads(src.read_text())
+    data = _quirky_jooble_body()
     res = parse_jooble_response(data, "IN", 1)
-    assert res.total_count > 1000 and len(res.postings) == 100
-    assert not any("&nbsp" in p.title or "&nbsp" in p.snippet or "<b>" in p.snippet for p in res.postings)
+    assert res.total_count == 7767 and len(res.postings) == 60
+    assert not any("&nbsp" in p.title or "&nbsp" in p.snippet or "<b>" in p.snippet or "&amp;" in p.title for p in res.postings)
     assert all(p.posted_at is not None for p in res.postings)
     disclosed = [p for p in res.postings if p.salary_min is not None]
-    assert disclosed and all(p.period == "year" for p in disclosed)
+    assert disclosed and all(p.period == "year" and p.currency == "INR" for p in disclosed)
     unique, removed = dedupe(res.postings)
     assert removed > 0  # the same ad syndicated by several boards
     rel = filter_relevant(unique, ["Data Analyst"])
-    assert len(rel) > 50 and recency_stats(rel).n_with_date == len(rel)  # aware + naive dates mixed safely
+    assert len(rel) == len(unique) and recency_stats(rel).n_with_date == len(rel)  # aware + naive dates mixed safely
     assert salary_stats(rel, "INR").median is not None
-    # Replayable offline through the fixture provider (recorded file alone in a folder)
-    shutil.copy(src, tmp_path / src.name)
+    # Replayable offline through the fixture provider (a recorded body plus a meta block)
+    meta = {"name": "recorded", "synthetic": False, "keywords": ["data analyst"], "location": "bangalore", "country": "IN"}
+    (tmp_path / "recorded.json").write_text(json.dumps({"meta": meta, **data}))
     replay = FixtureProvider(tmp_path).search(SearchQuery(keywords="Data Analyst", location="Bangalore"))
-    assert len(replay.postings) >= 95 and replay.postings[0].posted_at is not None  # replay keeps keyword matches only
+    assert len(replay.postings) == 60 and replay.postings[0].posted_at is not None
     assert clean_text("&nbsp;...Data <b>Analyst/</b> Data Engineer&nbsp \r\n x") == "Data Analyst/ Data Engineer x"
 
 
@@ -170,3 +194,20 @@ def test_title_tokens_split_on_slash():
     from app.stats import title_tokens
 
     assert {"data", "analyst", "expert"} <= title_tokens("Data Expert/Data Analyst")
+
+
+def test_country_lookup_us_state_codes_and_unknown_places():
+    from app.geo import country_for_location
+
+    assert country_for_location("Indianapolis, IN") == "US"  # IN = Indiana here, not India
+    assert country_for_location("Wilmington, DE") == "US" and country_for_location("Portland, OR") == "US"
+    assert country_for_location("Bangalore, IN") == "IN"  # an Indian city before IN still means India
+    assert country_for_location("Reykjavik") is None
+
+
+def test_jooble_never_guesses_the_us_key_for_an_unknown_country():
+    calls = []
+    prov = _provider(lambda r: calls.append(r) or httpx.Response(200, json={}))
+    with pytest.raises(UnsupportedCountryError):
+        prov.search(SearchQuery(keywords="Pilot", location="Reykjavik"))
+    assert calls == []  # no request was sent at all

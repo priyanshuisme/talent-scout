@@ -15,6 +15,7 @@ interface Props {
   state: RunState
   onAnswer: (answers: Record<string, string>) => void
   onApprove: (edits?: Partial<SearchPlan>) => void
+  /** At a pause: cancel the run on the server. While running: just leave this view. */
   onCancel: () => void
 }
 
@@ -39,7 +40,7 @@ export function RunView({ state, onAnswer, onApprove, onCancel }: Props) {
           <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-text">{state.request ? requestTitle(state.request) : 'Run'}</h1>
         </div>
         <Button variant="ghost" size="sm" onClick={onCancel} icon={<X />}>
-          Leave
+          {state.status === 'running' ? 'Leave' : 'Cancel run'}
         </Button>
       </div>
 
@@ -48,7 +49,7 @@ export function RunView({ state, onAnswer, onApprove, onCancel }: Props) {
       </Card>
 
       {state.status === 'paused_plan' && state.pause?.type === 'approve_plan' && (
-        <PlanApproval key={JSON.stringify(state.pause.plan)} pause={state.pause} submitting={state.submitting} onApprove={onApprove} />
+        <PlanApproval key={JSON.stringify(state.pause.plan)} pause={state.pause} submitting={state.submitting} onApprove={onApprove} onReject={onCancel} />
       )}
 
       <div className="grid gap-5 lg:grid-cols-3">
@@ -59,7 +60,7 @@ export function RunView({ state, onAnswer, onApprove, onCancel }: Props) {
       </div>
 
       {state.status === 'paused_clarify' && state.pause?.type === 'clarify' && (
-        <ClarifyModal key={state.pause.round} pause={state.pause} submitting={state.submitting} onSubmit={onAnswer} />
+        <ClarifyModal key={state.pause.round} pause={state.pause} submitting={state.submitting} onSubmit={onAnswer} onCancel={onCancel} />
       )}
     </div>
   )

@@ -10,6 +10,9 @@ SPEC.md
 DEMO_SCRIPT.md
 REVIEW.md
 
+# --- raw job-board responses: never commit (Jooble terms); keep them in backend/.cache/raw/
+backend/fixtures/live_*.json
+
 # --- runtime data (checkpoints, preference store, API cache, daily budget counter)
 backend/.cache/
 *.sqlite

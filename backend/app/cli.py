@@ -98,7 +98,9 @@ def _handle_plan(payload: dict[str, Any], auto: bool) -> Any:
     if auto:
         print("   -> auto-approved")
         return True
-    choice = _ask("   [Enter] approve, [e] edit: ").strip().lower()
+    choice = _ask("   [Enter] approve, [e] edit, [r] reject: ").strip().lower()
+    if choice in ("r", "reject", "n", "no"):
+        return {"cancel": True}
     if choice != "e":
         return True
     edits: dict[str, Any] = {}
@@ -197,6 +199,10 @@ def main(argv: list[str] | None = None) -> int:
             payload = Command(resume=_handle_plan(interrupt_value, args.auto_approve))
 
     state = graph.get_state(config).values
+    if state.get("cancelled"):
+        print(f"\n⏹  {(state.get('warnings') or ['Run cancelled.'])[-1]}")
+        _print_budget()
+        return 0
     print("\n" + state.get("brief_markdown", "(no brief produced)"))
     if args.out and state.get("brief"):
         args.out.mkdir(parents=True, exist_ok=True)

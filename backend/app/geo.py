@@ -100,7 +100,15 @@ def country_for_location(location: str | None) -> str | None:
     """Best-effort ISO-2 country code for a free-text location, or None if unknown."""
     if not location:
         return None
-    for part in reversed(_parts(location)):
+    parts = _parts(location)
+    # "Indianapolis, IN" / "Portland, OR": a trailing 2-letter US state code after a place name means
+    # the US, even when the code is also a country code (IN = India). An Indian city before it
+    # ("Bangalore, IN") still means India.
+    if len(parts) >= 2 and len(parts[-1]) == 2 and parts[-1] in US_STATES and not (
+        parts[-2] in INDIA_CITIES or parts[-2] in INDIA_STATES or parts[-2] in UK_CITIES
+    ):
+        return "US"
+    for part in reversed(parts):
         if part in COUNTRY_NAMES:
             return COUNTRY_NAMES[part]
         if part in INDIA_CITIES or part in INDIA_STATES:

@@ -10,7 +10,7 @@ from langgraph.types import interrupt
 
 from app.config import get_settings
 from app.geo import country_for_location, currency_for_country
-from app.heuristics import heuristic_clarity, is_vague
+from app.heuristics import heuristic_clarity, is_cancel, is_vague
 from app.llm import structured_call
 from app.models import ClarityCheck
 from app.prompts import CLARITY_SYSTEM, CLARITY_USER
@@ -111,7 +111,8 @@ def clarify(state: ScoutState) -> dict[str, Any]:
     The graph stops here and the checkpointer saves the state. The caller resumes the SAME
     thread with `Command(resume=<answers>)`; `interrupt()` then returns those answers and the
     node finishes. Code before `interrupt()` re-runs on resume, so it has no side effects.
-    Unanswered questions are recorded as vague answers.
+    Unanswered questions are recorded as vague answers. Resuming with {"cancel": true} ends the
+    run instead (route_after_clarify -> END).
     """
     questions = state["clarity"]["questions"]
     rnd = state.get("clarification_round", 0) + 1
@@ -124,6 +125,8 @@ def clarify(state: ScoutState) -> dict[str, Any]:
             "questions": questions,
         }
     )
+    if is_cancel(raw):
+        return {"cancelled": True, "warnings": ["Run cancelled by the user at the clarifying questions."]}
     answers = _normalise_answers(raw, questions)
     qa = [
         {

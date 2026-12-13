@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CheckCircle2, ClipboardList, Plus, RotateCcw, X } from 'lucide-react'
+import { Ban, CheckCircle2, ClipboardList, Plus, RotateCcw, X } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Field, fieldClass } from '../ui/Field'
 import { Modal, ModalFooter, ModalHeader } from '../ui/Modal'
@@ -9,11 +9,13 @@ interface PlanApprovalProps {
   pause: PlanPause
   submitting: boolean
   onApprove: (edits?: Partial<SearchPlan>) => void
+  /** Reject the plan: the backend ends the run here, before any API budget is spent. */
+  onReject: () => void
 }
 
 /** PAUSE #2. The plan is shown as an editable form BEFORE any jobs-API budget is spent. Only the
  * changed fields are sent; the backend validates and clamps them (max 3 titles, max 2 pages). */
-export function PlanApproval({ pause, submitting, onApprove }: PlanApprovalProps) {
+export function PlanApproval({ pause, submitting, onApprove, onReject }: PlanApprovalProps) {
   const original = pause.plan
   const { max_title_variants: maxTitles, max_pages_per_search: maxPages } = pause.limits
   // Initialised from the pause; the parent keys this component by the plan so a new pause remounts it.
@@ -107,6 +109,9 @@ export function PlanApproval({ pause, submitting, onApprove }: PlanApprovalProps
       </div>
 
       <ModalFooter note={edited ? 'Only the fields you changed are sent.' : undefined}>
+        <Button variant="ghost" onClick={onReject} disabled={submitting} icon={<Ban />}>
+          Reject plan
+        </Button>
         {edited && (
           <Button variant="ghost" onClick={() => setPlan(original)} icon={<RotateCcw />}>
             Reset

@@ -137,10 +137,16 @@ class JoobleProvider(JobProvider):
         self._client = client  # injectable for tests (httpx.MockTransport)
 
     def _country(self, query: SearchQuery) -> str:
-        return (query.country or country_for_location(query.location) or "US").upper()
+        """Country whose host/key to use. Unknown -> UnsupportedCountryError (never guess "US":
+        a US key would return US jobs for e.g. "Reykjavik"), so the fallback chain takes over."""
+        country = query.country or country_for_location(query.location)
+        if not country:
+            raise UnsupportedCountryError(f"Could not tell which country '{query.location}' is in; no Jooble key used")
+        return country.upper()
 
     def budget_scope(self, query: SearchQuery) -> str:
-        return f"jooble:{self._country(query)}"
+        country = query.country or country_for_location(query.location) or "unknown"
+        return f"jooble:{country.upper()}"
 
     def _endpoint(self, country: str) -> tuple[str, str]:
         key = self._keys.get(country)

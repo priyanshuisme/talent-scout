@@ -2,7 +2,7 @@ import { AlertTriangle, BookOpen, Database, FlaskConical, SearchX } from 'lucide
 import type { ReactNode } from 'react'
 import { Card } from '../ui/Card'
 import { Alert } from '../ui/Alert'
-import { OutlookBadge } from '../ui/Badge'
+import { ConfidenceBadge, OutlookBadge } from '../ui/Badge'
 import { EmptyState } from '../states/EmptyState'
 import { Button } from '../ui/Button'
 import { KpiCards } from './KpiCards'
@@ -66,6 +66,7 @@ export function BriefDashboard({ brief, markdown, dark, onNew, example = false }
             <p className="text-[15px] leading-relaxed text-text">{brief.summary}</p>
             <p className="mt-4 border-t border-border pt-4 text-sm text-text-muted">
               <b className="font-semibold text-text">Why {brief.hiring_outlook.label.toLowerCase()}:</b> {brief.hiring_outlook.reason}
+              {brief.hiring_outlook.confidence && <> <ConfidenceBadge level={brief.hiring_outlook.confidence} /></>}
             </p>
           </Card>
           <div className="grid gap-5 lg:grid-cols-2">

@@ -6,9 +6,11 @@
 graph TD
   START --> intake --> check_clarity
   check_clarity -. "unclear (route_clarity)" .-> clarify
-  clarify -- "answers (interrupt #1)" --> check_clarity
+  clarify -. "answers (interrupt #1, route_after_clarify)" .-> check_clarity
+  clarify -. "cancelled" .-> END
   check_clarity -. clear .-> plan_search --> approve_plan
-  approve_plan -- "approved / edited (interrupt #2)" --> fetch_postings
+  approve_plan -. "approved / edited (interrupt #2, route_after_approval)" .-> fetch_postings
+  approve_plan -. "rejected / cancelled" .-> END
   fetch_postings -. "too few & retries<2 (route_after_fetch)" .-> broaden_search --> fetch_postings
   fetch_postings -. "Send x N (parallel)" .-> analyse_batch --> merge_analysis --> write_brief --> END
 ```
@@ -34,13 +36,15 @@ makes pausing possible. Values are plain JSON so any checkpointer can store them
 | `qa_history` (append) | clarify | Every question, answer, round and a `vague` flag. Goes into run notes |
 | `plan` | plan_search, approve_plan, broaden_search | The `SearchPlan` in force: title variants (≤3), location, country, date range, target, pages (≤2) |
 | `original_variants` | approve_plan | The approved titles. Relevance keeps honouring them after broadening |
-| `plan_approved` / `plan_edited` | approve_plan | Did the user approve? Did they change anything? |
+| `plan_edited` | approve_plan | Did the user change the plan at the approval pause? |
+| `cancelled` | clarify, approve_plan | The user cancelled at a pause or rejected the plan. `route_after_clarify` / `route_after_approval` read it and go to END: nothing more is fetched |
 | `postings` | fetch_postings | Unique postings so far (deduped across broaden rounds) |
 | `n_fetched` / `n_duplicates_removed` | fetch_postings | Distinct postings returned / syndicated duplicates dropped |
 | `relevant_ids` | fetch_postings | Postings whose title matches a variant and that fall inside the date range |
 | `needs_more` | fetch_postings | Too few relevant postings **and** retries left. `route_after_fetch` reads it |
 | `retries_exhausted` | fetch_postings | Still too few after the last broaden. The brief warns about it |
 | `broaden_retries` | broaden_search | 0-2 |
+| `market_total` | fetch_postings | The job board's own count of matching postings (largest page-1 `totalCount` of the plan's titles). Feeds the market-size estimate for the outlook |
 | `live_calls_used` | fetch_postings | Live jobs-API calls in this run (enforces the per-run cap across fetch rounds) |
 | `batch_results` (append) | analyse_batch | One result per parallel branch. Must be append-only because branches write in the same step |
 | `stats` | merge_analysis | `MarketStats`: all the numbers |
@@ -56,13 +60,13 @@ makes pausing possible. Values are plain JSON so any checkpointer can store them
 |---|---|
 | **intake** | Parses the request, loads preferences from the **Store** (currency: explicit > remembered > location default), saves explicit ones back, and records applied prefs as assumptions |
 | **check_clarity** | LLM `ClarityCheck` (structured output). It folds in prior answers. A rule-based guardrail adds questions on the first pass (one-word roles like "Engineer", whole-state locations like "Texas"). Once 2 rounds are used it stops asking and proceeds with the most common interpretation, recorded as an assumption. Without an LLM, the rules work alone |
-| **clarify** | **Pause #1.** `interrupt({"type": "clarify", "questions": [...]})`. The run is checkpointed and stops. `Command(resume=answers)` on the same `thread_id` makes `interrupt()` return the answers. Code before `interrupt()` re-runs on resume, so it has no side effects |
+| **clarify** | **Pause #1.** `interrupt({"type": "clarify", "questions": [...]})`. The run is checkpointed and stops. `Command(resume=answers)` on the same `thread_id` makes `interrupt()` return the answers. Code before `interrupt()` re-runs on resume, so it has no side effects. `Command(resume={"cancel": true})` sets `cancelled` and the run ends |
 | **plan_search** | LLM proposes a `SearchPlan`. `clamp_plan` enforces ≤3 variants and ≤2 pages in code |
-| **approve_plan** | **Pause #2.** Shows the plan before any budget is spent. Resume with `True` (approve) or edits. Edits are validated by Pydantic and clamped, and an invalid edit keeps the proposal with a warning |
-| **fetch_postings** | The LLM is **bound to the `search_jobs` @tool** and chooses the calls: page 1 for each variant, then page 2 where `total_count` justifies it. Args are validated against the plan (no invented titles). Any skipped variant is fetched deterministically. Then it collapses overlap by id, dedupes by title+company+location, filters for relevance, and sets `needs_more` / `retries_exhausted` |
-| **broaden_search** | Retry 1 widens the location (city → its state → country) and doubles the date range. Retry 2 drops niche qualifiers from long titles. It never broadens to a one-word family title ("Engineer"), because that would be a different job |
+| **approve_plan** | **Pause #2.** Shows the plan before any budget is spent. Resume with `True` (approve), edits, or a rejection (`False`, "no", `{"approved": false}`, `{"cancel": true}`), which ends the run with nothing fetched. Edits are validated by Pydantic and clamped, and an invalid edit keeps the proposal with a warning |
+| **fetch_postings** | The LLM is **bound to the `search_jobs` @tool** and chooses the calls: page 1 for each variant, then page 2 where `total_count` justifies it. Args are validated against the plan (no invented titles), and page 2 is only allowed once page 1 showed more results exist (enforced in code, not just the prompt). Any skipped variant is fetched deterministically. Then it collapses overlap by id, dedupes by title+company+location, filters for relevance (title + date range; with a requested seniority, titles at the opposite level are dropped), records `market_total`, and sets `needs_more` / `retries_exhausted` |
+| **broaden_search** | Retry 1 widens the location (city → its state → country) and doubles the date range. Retry 2 drops niche qualifiers from long titles. It never broadens to a one-word family title ("Engineer"), because that would be a different job. If a location cannot be widened (unknown city) retry 1 generalises titles instead, and when nothing can change the remaining retries are used up rather than repeating the same searches |
 | **analyse_batch** | Runs once per batch, **in parallel**. LLM `SkillExtraction`: skills per posting_id, canonical names, unknown ids ignored. Each posting's skills = LLM skills ∪ exact keyword mentions (on live data the LLM alone missed explicit mentions) |
-| **merge_analysis** | **Reduce.** Merges skills across batches and counts each skill **once per posting** (`skills.py` merges Postgres = PostgreSQL). `stats.py` computes demand, recency, employers, and salary (one currency, annual, median + IQR, disclosure share). Applies the outlook rule |
+| **merge_analysis** | **Reduce.** Merges skills across batches and counts each skill **once per posting** (`skills.py` merges Postgres = PostgreSQL). `stats.py` computes demand, recency, employers, and salary (one currency, annual, median + IQR, disclosure share; intern/trainee stipends are left out of pay), plus the market-size estimate. Applies the outlook rule |
 | **write_brief** | Names the area actually searched (e.g. "Texas (widened from Austin)"). Builds numbered **facts** from stats, each with n and a code-assigned confidence. The LLM writes only the prose (`BriefNarrative`). **Guard:** any sentence containing a number not present in its fact is replaced by the fact text. The outlook label comes from the rule, and the LLM only explains it. Renders JSON + Markdown |
 
 ## Edges and the two decisions (`app/graph.py`)
@@ -122,9 +126,17 @@ path ran. Every retry and fallback is listed in the brief's run notes.
   periods). **Medium** = 10-29 postings or mixed evidence. **Low** = under 10. Skills are capped at Medium
   because we only see snippets. Rationale: medians and especially quartiles are unstable below ~30 points, and below
   10 a single posting can flip the conclusion.
-- `stats.hiring_outlook`: fewer than 10 relevant postings → **Hard to fill** (specialised niche). At least 50 postings,
-  15+ employers and ≥50% posted in the last 30 days → **Competitive**. Otherwise → **Favourable**. These are
-  demand-side proxies, and the README says so.
+- `stats.hiring_outlook`: volume = the **estimated openings in the whole market**: the job board's own total
+  (`market_total`) × the share of fetched postings that were relevant (falls back to the postings analysed when
+  there is no total). Our own count is capped by fetch depth (3 titles × 2 pages), so it cannot measure market
+  size. Fewer than 10 openings → **Hard to fill** (specialised niche). At least 50 openings, 15+ employers and ≥50%
+  posted or refreshed in the last 30 days → **Competitive**. Otherwise → **Favourable**. **Zero relevant postings**
+  → the label is a default, and the reason says there is no evidence (Low confidence). The outlook carries its own
+  confidence tag. These are demand-side proxies, and the README says so.
+- **Dates:** Jooble's `updated` is when an ad was posted *or refreshed*, so the brief says "posted or refreshed".
+- **Seniority:** relevance ignores seniority words, so intern/trainee/apprentice postings count as demand but are
+  left out of pay (stipends), unless the user asked about interns. A requested Senior/Lead drops junior and intern
+  titles; a requested Junior drops senior titles.
 
 ## Memory
 - **Short-term (per run):** the checkpointer (`InMemorySaver` by default, `SqliteSaver` via `CHECKPOINTER=sqlite`).

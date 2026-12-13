@@ -6,6 +6,7 @@ import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { api, ApiError, readRunStream } from '../lib/api'
 import { initialRunState, runReducer, type RunError } from '../lib/runMachine'
 import { EXAMPLE_PREFIX, isExampleId } from '../examples'
+import { getUserId } from '../lib/userId'
 import type { MarketBrief, ResumeBody, RunSnapshot, StartRunBody } from '../lib/types'
 import type { HistoryEntry } from './useHistory'
 
@@ -53,7 +54,7 @@ export function useRun(history: { upsert: (e: Partial<HistoryEntry> & { threadId
           (event) => {
             dispatch({ type: 'EVENT', event })
             seqRef.current = Math.max(seqRef.current, event.seq)
-            if (event.type === 'pause' || event.type === 'error') terminal = true
+            if (event.type === 'pause' || event.type === 'error' || event.type === 'cancelled') terminal = true
             if (event.type === 'done') {
               terminal = true
               api
@@ -89,7 +90,7 @@ export function useRun(history: { upsert: (e: Partial<HistoryEntry> & { threadId
       requestRef.current = request
       dispatch({ type: 'START', request })
       try {
-        const { thread_id } = await api.startRun(request)
+        const { thread_id } = await api.startRun({ ...request, user_id: getUserId() })
         dispatch({ type: 'STARTED', threadId: thread_id })
         history.upsert({ threadId: thread_id, request, status: 'running', startedAt: Date.now() })
         await follow(thread_id, 0)
@@ -136,6 +137,24 @@ export function useRun(history: { upsert: (e: Partial<HistoryEntry> & { threadId
     [applySnapshot, follow, history],
   )
 
+  /** Stop the run. At a pause the backend routes the graph to END (nothing more is fetched, no budget
+   * spent); a leg that is still running cannot be interrupted, so we only leave the view. */
+  const cancel = useCallback(async () => {
+    const threadId = state.threadId
+    const paused = state.status === 'paused_clarify' || state.status === 'paused_plan'
+    abortRef.current?.abort()
+    if (threadId && paused && !isExampleId(threadId)) {
+      try {
+        await api.cancel(threadId)
+        history.upsert({ threadId, status: 'cancelled' })
+      } catch {
+        /* expired or already finished: nothing left to stop */
+      }
+    }
+    requestRef.current = null
+    dispatch({ type: 'RESET' })
+  }, [history, state.threadId, state.status])
+
   /** Show a pre-generated example brief (no API call; never saved to history). */
   const showExample = useCallback(
     (id: string, brief: MarketBrief, markdown: string) => {
@@ -175,6 +194,7 @@ export function useRun(history: { upsert: (e: Partial<HistoryEntry> & { threadId
     approvePlan: (plan?: ResumeBody['plan']) => resume(plan ? { plan } : { approved: true }),
     load,
     showExample,
+    cancel,
     reset,
   }
 }

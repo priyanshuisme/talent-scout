@@ -15,7 +15,8 @@ import type { MarketBrief, NodeName, Pause, RunEvent, RunSnapshot, StartRunBody 
 export type RunStatus = 'idle' | 'running' | 'paused_clarify' | 'paused_plan' | 'done' | 'error'
 
 export interface RunError {
-  kind: ApiErrorKind | 'run_failed' | 'expired' // expired = the server no longer has this run (restart / sleep)
+  // expired = the server no longer has this run (restart / sleep); cancelled = the user stopped it at a pause
+  kind: ApiErrorKind | 'run_failed' | 'expired' | 'cancelled'
   message: string
 }
 
@@ -70,6 +71,7 @@ export function runReducer(state: RunState, action: RunAction): RunState {
       const next = { ...state, events: [...state.events, ev], lastSeq: ev.seq }
       if (ev.type === 'pause') return { ...next, status: pausedStatus(ev.pause), pause: ev.pause }
       if (ev.type === 'error') return { ...next, status: 'error', error: { kind: 'run_failed', message: ev.message } }
+      if (ev.type === 'cancelled') return { ...next, status: 'error', pause: null, error: { kind: 'cancelled', message: ev.message } }
       return next // 'done' is handled by DONE once the full brief has been fetched
     }
     case 'SUBMIT':
@@ -84,7 +86,7 @@ export function runReducer(state: RunState, action: RunAction): RunState {
     case 'LOADED': {
       const s = action.snapshot
       const status: RunStatus =
-        s.status === 'done' ? 'done' : s.status === 'error' ? 'error' : s.pause ? pausedStatus(s.pause) : 'running'
+        s.status === 'done' ? 'done' : s.status === 'error' || s.status === 'cancelled' ? 'error' : s.pause ? pausedStatus(s.pause) : 'running'
       return {
         ...initialRunState,
         status,
@@ -95,7 +97,12 @@ export function runReducer(state: RunState, action: RunAction): RunState {
         pause: s.pause,
         brief: s.brief,
         markdown: s.brief_markdown,
-        error: s.error ? { kind: 'run_failed', message: s.error } : null,
+        error:
+          s.status === 'cancelled'
+            ? { kind: 'cancelled', message: 'This run was cancelled before any postings were fetched.' }
+            : s.error
+              ? { kind: 'run_failed', message: s.error }
+              : null,
       }
     }
     case 'RESET':

@@ -1,7 +1,8 @@
-"""Synthetic fixture data must never pass as real postings.
+"""fetch_postings: honest data provenance and budget rules enforced in code.
 
 - All-fixture run: the brief is flagged `demo_data`, carries the exact notice and a Markdown banner.
 - Live provider fails for SOME searches: fixture postings are dropped, never mixed with real ones.
+- Page 2 is only fetched when page 1 showed more results exist (not just a prompt rule).
 """
 
 from __future__ import annotations
@@ -71,3 +72,21 @@ def test_live_unavailable_reasons_come_from_gateway_events():
     ]
     assert live_unavailable_reasons(events) == "Jooble daily limit reached for IN (https://in.jooble.org/api/***)"
     assert live_unavailable_reasons([]) == "no live jobs provider configured"
+
+
+def test_page_two_is_enforced_in_code_not_just_the_prompt():
+    """The model may ask for page 2 early or when page 1 already returned everything: rejected."""
+    from app.nodes.fetch import _Executor
+
+    niche = SearchPlan(title_variants=["Quantum Error Correction Engineer"], location="Pune", country="IN", pages_per_search=2)
+    ex = _Executor(niche, 0)
+    assert ex.run({"keywords": "Quantum Error Correction Engineer", "page": 2}).startswith("rejected: fetch page 1")
+    first = ex.run({"keywords": "Quantum Error Correction Engineer", "page": 1})
+    assert first["total_count"] == len(first["postings"]) == 3
+    assert "already returned all 3" in ex.run({"keywords": "Quantum Error Correction Engineer", "page": 2})
+    assert list(ex.done) == [("quantum error correction engineer", 1)]  # no wasted call
+
+    big = SearchPlan(title_variants=["Data Analyst"], location="Bangalore", country="IN", pages_per_search=2)
+    ex = _Executor(big, 0)
+    ex.run({"keywords": "Data Analyst", "page": 1})
+    assert isinstance(ex.run({"keywords": "Data Analyst", "page": 2}), dict)  # 416 > 100: page 2 allowed

@@ -38,6 +38,7 @@ flowchart LR
   clarify -- "Command(resume=answers)" --> check_clarity
   check_clarity -- clear --> plan_search --> approve_plan[/"approve_plan ⏸ interrupt"/]
   approve_plan -- "Command(resume=plan)" --> fetch_postings
+  clarify & approve_plan -. "cancel / reject plan" .-> STOP([end, nothing fetched])
   fetch_postings -- "too few & retries < 2" --> broaden_search --> fetch_postings
   fetch_postings -- "Send × N batches" --> analyse_batch
   analyse_batch --> merge_analysis --> write_brief --> END([end])
@@ -68,7 +69,7 @@ Every state field, node and edge is explained in [backend/ARCHITECTURE.md](backe
 cd backend
 uv venv --python 3.12 .venv && uv pip install -r requirements.txt   # or: python -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp .env.example .env            # add your keys (see below)
-.venv/bin/python -m pytest      # 121 tests, network blocked, ~1 s
+.venv/bin/python -m pytest      # 143 tests, network blocked, ~2 s
 
 # Frontend
 cd ../frontend
@@ -125,7 +126,11 @@ Step-by-step instructions: [DEPLOY.md](DEPLOY.md). **Deployed link:** _<add afte
 - **Snippets, not full job descriptions.** Jooble returns short excerpts, so skill shares are lower bounds and
   skill insights are capped at Medium confidence.
 - **Demand-side outlook.** The agent sees openings, not candidate supply. "Hard to fill" for a tiny niche is a
-  proxy, not a measured talent shortage.
+  proxy, not a measured talent shortage. Market size is estimated from the job board's own total, which counts
+  loose keyword matches, so it is approximate.
+- **"Posted or refreshed".** Jooble's date is when an ad was last updated, so recency can overstate freshness.
+- **Seniority from titles only.** Interns/trainees are left out of pay and conflicting seniority levels are dropped,
+  but only when the title says so.
 - **Sparse pay data.** Only 8% of live Bangalore postings disclosed pay. When a pay period is missing it is
   inferred from the amount (flagged), and other currencies are converted at a static FX table.
 - **Title-based relevance.** A posting counts if its title contains every word of a plan variant. This is

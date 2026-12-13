@@ -45,6 +45,20 @@ TITLE_SYNONYMS: dict[str, list[str]] = {
 }
 
 
+REJECT_WORDS = {"no", "n", "reject", "rejected", "cancel", "cancelled", "stop", "abort"}
+
+
+def is_cancel(decision: object) -> bool:
+    """Resume value that means "stop this run": {"cancel": true}, {"approved": false}, False or "no"/"reject"/"cancel"."""
+    if decision is False:
+        return True
+    if isinstance(decision, dict):
+        return decision.get("cancel") is True or decision.get("approved") is False
+    if isinstance(decision, str):
+        return decision.strip().lower() in REJECT_WORDS
+    return False
+
+
 def is_vague(answer: str) -> bool:
     """True for empty / non-committal answers to a clarifying question."""
     return bool(VAGUE_ANSWERS.match(answer or ""))
@@ -243,10 +257,11 @@ def heuristic_broaden(plan: SearchPlan, retry_no: int, max_variants: int) -> tup
     'Quantum Engineer') and widen the location once more. Never broadens to a one-word
     family title such as 'Engineer', because that would analyse a different job."""
     days = min(365, plan.date_range_days * 2)
-    if retry_no == 1:
-        wider = widen_location(plan.location, plan.country)
+    wider = widen_location(plan.location, plan.country)
+    if retry_no == 1 and wider.lower() != plan.location.lower():
         new = plan.model_copy(update={"location": wider, "date_range_days": days})
         return new, f"widened location to '{wider}' and date range to {days} days"
+    # Retry 2, or retry 1 when the location cannot be widened (unknown city): generalise titles.
     generic: list[str] = []
     for t in plan.title_variants:
         words = t.split()
@@ -256,10 +271,10 @@ def heuristic_broaden(plan: SearchPlan, retry_no: int, max_variants: int) -> tup
     known = {v.lower() for v in plan.title_variants}
     extra = [g for g in dict.fromkeys(generic) if g.lower() not in known and not is_generic_title(g)]
     variants = (plan.title_variants[:1] + extra + plan.title_variants[1:])[:max_variants]
-    wider = widen_location(plan.location, plan.country)
     new = plan.model_copy(update={"title_variants": variants, "location": wider, "date_range_days": days})
     what = f"generalised titles to {variants}" if extra else "kept titles (no safe generalisation)"
-    return new, f"{what}, location '{wider}', date range {days} days"
+    where = f"location '{wider}'" if wider.lower() != plan.location.lower() else f"location '{wider}' (cannot be widened)"
+    return new, f"{what}, {where}, date range {days} days"
 
 
 def heuristic_narrative(role: str, location: str, facts: list[dict], outlook: str, signals: list[str], variants: list[str]) -> BriefNarrative:

@@ -1,4 +1,4 @@
-import { CloudOff, Gauge, History, RefreshCw, ServerCrash } from 'lucide-react'
+import { Ban, CloudOff, Gauge, History, RefreshCw, ServerCrash } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { EmptyState } from './EmptyState'
 import { API_URL } from '../../lib/api'
@@ -30,6 +30,26 @@ export function ErrorState({ error, onRetry, onReset }: { error: RunError; onRet
       <EmptyState icon={<Gauge />} tone="warning" title="Rate limited" action={actions}>
         <p>A jobs-API or LLM quota was hit. The daily jobs-API cap resets at midnight UTC, and cached searches still work.</p>
         <p className="mt-2 text-xs">{error.message}</p>
+      </EmptyState>
+    )
+  if (error.kind === 'cancelled')
+    return (
+      <EmptyState
+        icon={<Ban />}
+        tone="info"
+        title="Run cancelled"
+        action={
+          <>
+            {onRetry && (
+              <Button variant="secondary" onClick={onRetry} icon={<RefreshCw />}>
+                Run it again
+              </Button>
+            )}
+            <Button onClick={onReset}>New brief</Button>
+          </>
+        }
+      >
+        <p>{error.message}</p>
       </EmptyState>
     )
   if (error.kind === 'expired')

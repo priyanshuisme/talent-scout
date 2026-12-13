@@ -136,6 +136,9 @@ class Recommendations(BaseModel):
 class HiringOutlook(BaseModel):
     label: OutlookLabel
     reason: str
+    confidence: ConfidenceLabel = Field(
+        default="Medium", description="How much evidence is behind the label (Low with under 10 postings, or none)"
+    )
 
 
 class QA(BaseModel):

@@ -13,7 +13,7 @@ from app.models import SkillExtraction
 from app.prompts import SKILLS_SYSTEM, SKILLS_USER
 from app.skills import canonical_skill, count_skills, keyword_skills
 from app.state import BatchInput, ScoutState
-from app.stats import batch, hiring_outlook, market_stats
+from app.stats import batch, estimate_openings, hiring_outlook, market_stats, wants_interns
 from app.tools.providers.base import Posting
 
 TOP_SKILLS = 15
@@ -91,7 +91,8 @@ def merge_analysis(state: ScoutState) -> dict[str, Any]:
 
     Skills are counted once per posting across ALL batches (so a skill split across batches
     is merged correctly), then stats.py computes demand, recency, employers and pay in one
-    currency per year, and the rule-based hiring outlook.
+    currency per year (interns/trainees left out of pay), the market-size estimate from the job
+    board's total, and the rule-based hiring outlook.
     """
     results = sorted(state.get("batch_results", []), key=lambda r: r["batch_id"])
     skills_by_posting: dict[str, list[str]] = {}
@@ -99,11 +100,14 @@ def merge_analysis(state: ScoutState) -> dict[str, Any]:
         skills_by_posting.update(r["skills_by_posting"])
 
     rel = [Posting.model_validate(p) for p in relevant_postings(state)]
-    currency = state["request"].get("currency") or "USD"
-    st = market_stats(rel, currency)
+    req = state["request"]
+    currency = req.get("currency") or "USD"
+    st = market_stats(rel, currency, include_interns_in_pay=wants_interns(req.get("role"), req.get("seniority")))
     st.n_fetched = state.get("n_fetched", 0)
     st.n_duplicates_removed = state.get("n_duplicates_removed", 0)
     st.n_unique = len(state.get("postings", []))
+    st.market_total = state.get("market_total")
+    st.est_market_openings = estimate_openings(st.market_total, st.n_relevant, st.n_unique)
     st.top_skills = count_skills(skills_by_posting)[:TOP_SKILLS]
     st.n_postings_with_skills = sum(1 for v in skills_by_posting.values() if v)
     label, signals = hiring_outlook(st)

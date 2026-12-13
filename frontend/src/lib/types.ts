@@ -20,8 +20,9 @@ export interface StartRunBody {
 /** POST /runs/{id}/resume body (ResumeRun). */
 export interface ResumeBody {
   answers?: Record<string, string> | string[] | string
-  approved?: boolean
+  approved?: boolean // false at the plan pause = reject (the run ends)
   plan?: Partial<SearchPlan>
+  cancel?: boolean // either pause: stop the run
 }
 
 export interface StartRunResponse {
@@ -78,6 +79,7 @@ export interface Recommendations {
 export interface HiringOutlook {
   label: OutlookLabel
   reason: string
+  confidence?: Confidence // absent in briefs generated before this field existed
 }
 
 export interface QA {
@@ -158,6 +160,9 @@ export interface MarketStats {
   top_skills: [string, number][]
   n_postings_with_skills: number
   sources: Record<string, number>
+  n_interns_excluded_from_pay?: number
+  market_total?: number | null // job board's own match count
+  est_market_openings?: number | null // market_total x relevant share
 }
 
 export interface Fact {
@@ -221,7 +226,7 @@ interface BaseEvent {
 }
 export interface StatusEvent extends BaseEvent {
   type: 'status'
-  status: 'started' | 'resumed'
+  status: 'started' | 'resumed' | 'cancelling'
   nodes?: NodeName[]
   pause_type?: Pause['type']
 }
@@ -243,12 +248,16 @@ export interface ErrorEvent extends BaseEvent {
   type: 'error'
   message: string
 }
-export type RunEvent = StatusEvent | NodeEvent | PauseEvent | DoneEvent | ErrorEvent
+export interface CancelledEvent extends BaseEvent {
+  type: 'cancelled'
+  message: string
+}
+export type RunEvent = StatusEvent | NodeEvent | PauseEvent | DoneEvent | ErrorEvent | CancelledEvent
 
 // ---------------------------------------------------------------- GET /runs/{id}
 export interface RunSnapshot {
   thread_id: string
-  status: 'running' | 'paused' | 'done' | 'error'
+  status: 'running' | 'paused' | 'done' | 'cancelled' | 'error'
   next: string[]
   pause: Pause | null
   request: HiringRequest | null

@@ -5,7 +5,7 @@ import { timeAgo } from '../../lib/format'
 import { entryTitle, type HistoryEntry } from '../../hooks/useHistory'
 
 const STATUS_LABEL: Record<string, string> = {
-  running: 'Running', paused_clarify: 'Needs answers', paused_plan: 'Needs approval', error: 'Failed', idle: '', done: 'Done',
+  running: 'Running', paused_clarify: 'Needs answers', paused_plan: 'Needs approval', error: 'Failed', idle: '', done: 'Done', cancelled: 'Cancelled',
 }
 
 interface Props {

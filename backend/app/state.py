@@ -30,8 +30,8 @@ class ScoutState(TypedDict, total=False):
     # ---- Step 3: plan + approval (human-in-the-loop pause #2) + fetch ----------------
     plan: dict[str, Any]  # SearchPlan currently in force (after user edits / broadening)
     original_variants: list[str]  # title variants of the approved plan (relevance keeps using them)
-    plan_approved: bool  # True once the user approved (or edited) the plan
     plan_edited: bool  # True if the user changed the plan at the approval pause
+    cancelled: bool  # True if the user cancelled at a pause (or rejected the plan): the run ends, nothing fetched
     postings: list[dict[str, Any]]  # unique Posting dicts fetched so far (deduped across retries)
     n_fetched: int  # distinct postings (by id) returned by the tool, before dedupe (all rounds)
     n_duplicates_removed: int  # syndicated duplicates dropped: same title+company+location, different id
@@ -40,6 +40,7 @@ class ScoutState(TypedDict, total=False):
     needs_more: bool  # fetch_postings verdict: too few relevant postings AND retries left
     retries_exhausted: bool  # still too few postings after the last allowed broaden
     live_calls_used: int  # live jobs-API calls made in THIS run (per-run cap)
+    market_total: int | None  # job board's own count of matching postings (latest search), for the outlook
 
     # ---- Step 4: analyse (parallel batches via Send, then reduce) --------------------
     batch_results: Annotated[list[dict[str, Any]], operator.add]  # one item per analyse_batch branch

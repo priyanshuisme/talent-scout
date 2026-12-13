@@ -4,7 +4,7 @@
 
 Use after changing the Jooble translator or salary parser: cached results were parsed by
 the old code, and this re-applies the new code to responses we already paid for.
-Also accepts recorded fixtures (fixtures/live_jooble_*.json) that carry a `meta.request`.
+Also accepts recorded responses (.cache/raw/recorded/live_jooble_*.json) that carry a `meta.request`.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ def main() -> int:
         query = SearchQuery.model_validate(rec["query"])
         cache.put("jooble", query, parse_jooble_response(rec["body"], rec["country"], query.page))
         n += 1
-    for path in sorted(s.fixtures_dir.glob("live_jooble_*.json")):
+    for path in sorted((s.cache_dir / "raw" / "recorded").glob("live_jooble_*.json")):
         data = json.loads(path.read_text())
         meta, req = data["meta"], data["meta"].get("request", {})
         query = SearchQuery(keywords=req["keywords"], location=req["location"], country=meta["country"],

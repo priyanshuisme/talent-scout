@@ -2,6 +2,7 @@
 
     START -> intake -> check_clarity --(route_clarity)--> clarify -> check_clarity   (pause #1, max 2 rounds)
                                      \\-> plan_search -> approve_plan (pause #2) -> fetch_postings
+    clarify / approve_plan --(user cancelled or rejected the plan)--> END
     fetch_postings --(route_after_fetch)--> broaden_search -> fetch_postings          (max 2 retries)
                                         \\-> Send(analyse_batch) x N  (parallel) -> merge_analysis -> write_brief -> END
 
@@ -41,6 +42,16 @@ def route_clarity(state: ScoutState) -> Literal["clarify", "plan_search"]:
     return "plan_search" if state["clarity"]["is_clear"] else "clarify"
 
 
+def route_after_clarify(state: ScoutState) -> Literal["check_clarity", "__end__"]:
+    """After pause #1: the user answered -> re-check clarity; the user cancelled -> stop."""
+    return END if state.get("cancelled") else "check_clarity"
+
+
+def route_after_approval(state: ScoutState) -> Literal["fetch_postings", "__end__"]:
+    """After pause #2: approved/edited -> fetch; rejected -> stop before any API budget is spent."""
+    return END if state.get("cancelled") else "fetch_postings"
+
+
 def route_after_fetch(state: ScoutState) -> str | list[Send]:
     """Decision #2 - enough relevant postings?
     Too few and retries left -> broaden_search; otherwise fan out to parallel analysis
@@ -67,9 +78,9 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None, store: BaseStor
     g.add_edge(START, "intake")
     g.add_edge("intake", "check_clarity")
     g.add_conditional_edges("check_clarity", route_clarity, ["clarify", "plan_search"])
-    g.add_edge("clarify", "check_clarity")  # re-check with the answers folded in
+    g.add_conditional_edges("clarify", route_after_clarify, ["check_clarity", END])  # re-check answers, or cancelled
     g.add_edge("plan_search", "approve_plan")
-    g.add_edge("approve_plan", "fetch_postings")
+    g.add_conditional_edges("approve_plan", route_after_approval, ["fetch_postings", END])  # approved, or rejected
     g.add_conditional_edges("fetch_postings", route_after_fetch, ["broaden_search", "analyse_batch"])
     g.add_edge("broaden_search", "fetch_postings")
     g.add_edge("analyse_batch", "merge_analysis")  # waits for ALL parallel branches

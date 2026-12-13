@@ -7,7 +7,8 @@ Endpoints
     GET  /runs/{id}/stream     Server-Sent Events: node progress, pause, done, error.
                                Replays history after `?after=<seq>`; the stream ENDS at a
                                pause/done/error. After resuming, reconnect with the last seq.
-    POST /runs/{id}/resume     answer the clarify pause or approve/edit the plan
+    POST /runs/{id}/resume     answer the clarify pause or approve/edit/reject the plan
+    POST /runs/{id}/cancel     stop a paused run (either pause); the graph routes to END
     GET  /runs/{id}            current status, pause payload, plan, brief (JSON + Markdown)
     GET  /budget               today's live jobs-API usage
     GET  /graph                Mermaid diagram of the graph
@@ -49,29 +50,31 @@ KEEPALIVE_S = 15
 class StartRun(BaseModel):
     """Either a free-text request or structured fields."""
 
-    raw_request: str | None = Field(default=None, examples=["Engineer, Texas"])
-    role: str | None = None
-    location: str | None = None
-    seniority: str | None = None
+    raw_request: str | None = Field(default=None, max_length=200, examples=["Engineer, Texas"])
+    role: str | None = Field(default=None, max_length=100)
+    location: str | None = Field(default=None, max_length=100)
+    seniority: str | None = Field(default=None, max_length=30)
     work_mode: Literal["remote", "onsite", "hybrid"] | None = None
-    currency: str | None = None
-    user_id: str | None = None
+    currency: str | None = Field(default=None, max_length=12)
+    user_id: str | None = Field(default=None, max_length=64, description="Per-browser id for remembered preferences")
 
 
 class ResumeRun(BaseModel):
     """Clarify pause: `answers` ({question_id: answer} or a list in question order).
-    Plan pause: `approved: true`, or `plan` with edited fields."""
+    Plan pause: `approved: true`, `plan` with edited fields, or `approved: false` to reject it.
+    Either pause: `cancel: true` stops the run."""
 
     answers: dict[str, str] | list[str] | str | None = None
     approved: bool | None = None
     plan: dict[str, Any] | None = None
+    cancel: bool | None = None
 
 
 # ------------------------------------------------------------------ run bookkeeping
 @dataclass
 class RunRecord:
     thread_id: str
-    status: str = "running"  # running | paused | done | error
+    status: str = "running"  # running | paused | done | cancelled | error
     events: list[dict[str, Any]] = field(default_factory=list)
     wake: asyncio.Event = field(default_factory=asyncio.Event)
     loop: asyncio.AbstractEventLoop | None = None
@@ -124,12 +127,15 @@ def _run_leg(record: RunRecord, payload: Any) -> None:
                     paused = update[0].value
                 else:
                     record.emit("node", node=node, label=NODE_LABELS.get(node, node), data=_summarise(node, update))
+        state = graph.get_state(_config(record.thread_id)).values
         if paused is not None:
             record.status = "paused"
             record.emit("pause", pause=paused)
+        elif state.get("cancelled"):
+            record.status = "cancelled"
+            record.emit("cancelled", message=(state.get("warnings") or ["Run cancelled."])[-1])
         else:
             record.status = "done"
-            state = graph.get_state(_config(record.thread_id)).values
             record.emit("done", outlook=(state.get("brief") or {}).get("hiring_outlook"))
     except Exception as exc:  # graceful degradation: report, never crash the server
         log.exception("run %s failed", record.thread_id)
@@ -199,7 +205,7 @@ async def stream_run(thread_id: str, after: int = Query(0, ge=0)) -> StreamingRe
             for ev in record.events[sent:]:
                 sent = ev["seq"]
                 yield f"id: {ev['seq']}\nevent: {ev['type']}\ndata: {json.dumps(ev, default=str)}\n\n"
-                if ev["type"] in ("pause", "done", "error"):
+                if ev["type"] in ("pause", "done", "error", "cancelled"):
                     return
             record.wake.clear()
             if len(record.events) > sent:
@@ -223,10 +229,13 @@ async def resume_run(thread_id: str, body: ResumeRun) -> dict[str, Any]:
     if not snap.interrupts:
         raise HTTPException(409, "Run is not paused")
     pause = snap.interrupts[0].value
-    if pause["type"] == "clarify":
+    value: Any
+    if body.cancel or (pause["type"] == "approve_plan" and body.approved is False):
+        value = {"cancel": True}  # clarify/approve_plan route to END
+    elif pause["type"] == "clarify":
         if body.answers is None:
             raise HTTPException(422, "This pause needs `answers`")
-        value: Any = body.answers
+        value = body.answers
     else:
         value = {"plan": body.plan} if body.plan else True
     # After a server restart the run lives only in the (SQLite) checkpointer: rebuild its record
@@ -234,9 +243,16 @@ async def resume_run(thread_id: str, body: ResumeRun) -> dict[str, Any]:
     record = RUNS.get(thread_id) or RUNS.setdefault(thread_id, RunRecord(thread_id=thread_id, status="paused"))
     if record.status == "running":
         raise HTTPException(409, "Run is already running")
-    record.emit("status", status="resumed", pause_type=pause["type"])
+    record.emit("status", status="cancelling" if value == {"cancel": True} else "resumed", pause_type=pause["type"])
     _start_leg(record, Command(resume=value))
     return {"thread_id": thread_id, "resumed": pause["type"], "stream_url": f"/runs/{thread_id}/stream?after={len(record.events) - 1}"}
+
+
+@app.post("/runs/{thread_id}/cancel", status_code=202)
+async def cancel_run(thread_id: str) -> dict[str, Any]:
+    """Stop a run that is waiting at a pause. The graph routes to END, so nothing more is fetched.
+    (A leg that is already running finishes its current step and stops at the next pause.)"""
+    return await resume_run(thread_id, ResumeRun(cancel=True))
 
 
 @app.get("/runs/{thread_id}")
@@ -250,7 +266,8 @@ def get_run(thread_id: str) -> dict[str, Any]:
     if record and record.status in ("running", "error"):
         status = record.status
     else:
-        status = "paused" if snap.interrupts else ("done" if v.get("brief") else "running")
+        status = ("paused" if snap.interrupts else "cancelled" if v.get("cancelled")
+                  else "done" if v.get("brief") else "running")
     return {
         "thread_id": thread_id,
         "status": status,

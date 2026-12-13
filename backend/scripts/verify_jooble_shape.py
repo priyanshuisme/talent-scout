@@ -3,8 +3,9 @@
     python scripts/verify_jooble_shape.py --i-have-permission
 
 - Counts the call in the persistent daily budget (refuses if the cap is reached).
-- Saves the RAW response as fixtures/live_jooble_<slug>.json (with a meta block, synthetic=false)
-  so the fixture provider can replay it offline.
+- Saves the RAW response to .cache/raw/recorded/live_jooble_<slug>.json (gitignored: raw job-board
+  responses are never committed, see Jooble's terms). Replay it offline with
+  FixtureProvider(".cache/raw/recorded").
 - Seeds the gateway cache for the same query, so the next live CLI run for this query does
   not spend a second call.
 - Prints a shape report: top-level keys, field types, sample salary strings, page size.
@@ -74,7 +75,8 @@ def main() -> int:
     print(f"updated samples: {[j.get('updated') for j in jobs[:3]]}")
 
     slug = f"{query.keywords}_{query.location}".lower().replace(" ", "_")
-    out = s.fixtures_dir / f"live_jooble_{slug}.json"
+    out = s.cache_dir / "raw" / "recorded" / f"live_jooble_{slug}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
     meta = {
         "name": f"live_jooble_{slug}",
         "synthetic": False,

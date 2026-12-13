@@ -13,7 +13,7 @@ from app.llm import tool_call_round
 from app.models import DEMO_DATA_NOTICE, SearchPlan
 from app.prompts import FETCH_SYSTEM, FETCH_USER
 from app.state import ScoutState
-from app.stats import dedupe, filter_relevant
+from app.stats import dedupe, filter_relevant, seniority_conflict
 from app.tools.gateway import JobsGateway
 from app.tools.jobs_tool import make_search_jobs_tool
 from app.tools.providers.base import Posting
@@ -32,6 +32,16 @@ def live_unavailable_reasons(events: list[str]) -> str:
             reasons.append(rest.removesuffix("-> trying next source").strip())
     unique = list(dict.fromkeys(reasons))
     return "; ".join(unique[:2]) if unique else "no live jobs provider configured"
+
+
+def market_total(done: dict[tuple[str, int], dict[str, Any]]) -> int | None:
+    """The job board's own count of matching postings for this search: the largest page-1
+    `total_count` among the plan's titles (titles overlap, so summing would double count).
+    Real-provider totals win over fixture totals. None if no search reported a total."""
+    firsts = [out for (_, page), out in done.items() if page == 1 and not out["degraded"]]
+    real = [out for out in firsts if out["provider"] != FIXTURE_SOURCE]
+    totals = [out["total_count"] for out in (real or firsts) if out["total_count"]]
+    return max(totals) if totals else None
 
 
 def _within_range(p: Posting, days: int, now: datetime) -> bool:
@@ -64,6 +74,13 @@ class _Executor:
         key = (kw.lower(), page)
         if key in self.done:
             return "rejected: already fetched"
+        if page >= 2:
+            # Enforced in code, not just the prompt: page 2 only once page 1 showed more results exist.
+            first = self.done.get((kw.lower(), page - 1))
+            if first is None:
+                return f"rejected: fetch page {page - 1} of '{kw}' first"
+            if first["total_count"] <= len(first["postings"]):
+                return f"rejected: page {page - 1} already returned all {first['total_count']} results for '{kw}'"
         loc = str(args.get("location") or "")
         if loc.strip().lower() != self.plan.location.lower():
             self.notes.append(f"fetch_postings: model used location '{loc}', replaced with plan location")
@@ -154,6 +171,11 @@ def fetch_postings(state: ScoutState) -> dict[str, Any]:
     variants = list(dict.fromkeys((state.get("original_variants") or []) + plan.title_variants))
     now = datetime.now(timezone.utc)
     relevant = [p for p in filter_relevant(unique, variants) if _within_range(p, plan.date_range_days, now)]
+    # A requested seniority drops titles at the opposite level ("Junior ... Intern" for Senior).
+    seniority = (state.get("request") or {}).get("seniority")
+    conflicting = [p for p in relevant if seniority_conflict(p, seniority)]
+    if conflicting:
+        relevant = [p for p in relevant if not seniority_conflict(p, seniority)]
 
     retries = state.get("broaden_retries", 0)
     too_few = len(relevant) < s.min_relevant_postings
@@ -175,8 +197,17 @@ def fetch_postings(state: ScoutState) -> dict[str, Any]:
     elif unique and all(p.source == FIXTURE_SOURCE for p in unique):
         warnings.append(f"{DEMO_DATA_NOTICE}: every posting is a synthetic fixture, not a real job ad ({why}).")
 
+    assumptions: list[str] = []
+    if conflicting:
+        assumptions.append(
+            f"Left out {len(conflicting)} posting(s) whose title conflicts with the requested seniority "
+            f"'{seniority}' (e.g. '{conflicting[0].title}')."
+        )
+
     return {
         "postings": [p.model_dump(mode="json") for p in unique],
+        "market_total": market_total(ex.done),
+        "assumptions": assumptions,
         "n_fetched": state.get("n_fetched", 0) + len(new),
         "n_duplicates_removed": state.get("n_duplicates_removed", 0) + removed,
         "relevant_ids": [p.id for p in relevant],

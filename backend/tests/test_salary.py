@@ -36,6 +36,11 @@ from app.salary import annualise, convert_currency, format_money, infer_period, 
         ("C$ 80,000 yearly", None, (80000, 80000, "CAD", "year", False)),
         ("Up to $23 per hour", None, (23, 23, "USD", "hour", False)),
         ("USD 40,000 per year", None, (40000, 40000, "USD", "year", False)),
+        # The magnitude word only spreads to SMALL earlier numbers ("8-12 LPA"), never to "50,000"
+        ("Rs 50,000 - 1 Lakh per month", None, (50000, 100000, "INR", "month", False)),
+        ("₹15,000 - 1.5 L per month", None, (15000, 150000, "INR", "month", False)),
+        # A second number out of scale is not pay ("2 openings"): keep the first amount only
+        ("Up to 12 LPA 2 openings", None, (1200000, 1200000, "INR", "year", False)),
     ],
 )
 def test_parse_salary_formats(text, default, expected):

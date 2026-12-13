@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { MessageCircleQuestion, Send } from 'lucide-react'
+import { Ban, MessageCircleQuestion, Send } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { fieldClass } from '../ui/Field'
 import { Modal, ModalFooter, ModalHeader } from '../ui/Modal'
@@ -9,12 +9,14 @@ interface ClarifyModalProps {
   pause: ClarifyPause
   submitting: boolean
   onSubmit: (answers: Record<string, string>) => void
+  /** Stop the run instead of answering (the backend routes the graph to END). */
+  onCancel: () => void
 }
 
 /** PAUSE #1. Shows the agent's 1-3 questions; submitting resumes the run on the same thread.
  * Empty answers are allowed: the agent treats them as vague and, after 2 rounds, proceeds with
  * stated assumptions. */
-export function ClarifyModal({ pause, submitting, onSubmit }: ClarifyModalProps) {
+export function ClarifyModal({ pause, submitting, onSubmit, onCancel }: ClarifyModalProps) {
   // Fresh state per pause: the parent renders this with key={round}, so no reset effect is needed.
   const [answers, setAnswers] = useState<Record<string, string>>({})
 
@@ -73,6 +75,9 @@ export function ClarifyModal({ pause, submitting, onSubmit }: ClarifyModalProps)
         </div>
 
         <ModalFooter note="Not sure? Leave it blank and the agent will assume the most common option.">
+          <Button type="button" variant="ghost" onClick={onCancel} disabled={submitting} icon={<Ban />}>
+            Cancel run
+          </Button>
           <Button type="submit" loading={submitting} icon={<Send />}>
             Continue
           </Button>

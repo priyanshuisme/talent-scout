@@ -76,7 +76,8 @@ Deployment (Render + Vercel): see [../DEPLOY.md](../DEPLOY.md).
   The raw body is also kept (`.cache/raw/jooble/`). After changing the parser, `python scripts/rebuild_cache.py`
   re-parses responses you already paid for (0 calls). To replay a run with zero risk, use the same
   plan with `ALLOW_LIVE_API=0`: cache hits are served, and misses are blocked rather than spent.
-- `python scripts/verify_jooble_shape.py --i-have-permission` makes ONE call and saves the raw response as a fixture.
+- `python scripts/verify_jooble_shape.py --i-have-permission` makes ONE call and saves the raw response to the
+  gitignored `.cache/raw/recorded/` (raw job-board responses are never committed).
 - A persistent counter (`.cache/api_budget.json`, resets at midnight UTC) enforces `DAILY_API_CAP`. Every
   attempt counts, retries included. A 429 marks that country's key as exhausted for the day.
 - Per run: max 3 title variants × 2 pages, max 2 broaden retries, max `RUN_LIVE_CALL_CAP` live calls.
@@ -91,13 +92,16 @@ fallback come from the gateway automatically.
 `python scripts/generate_fixtures.py` regenerates six seeded synthetic sets (all companies fictional):
 416 Data Analyst postings in Bangalore (forces parallel batching), a 3-posting niche role, messy Indian
 salary strings, hourly US pay, heavy duplicates, and the ambiguous "Engineer, Texas". Synthetic dates are
-shifted so the newest posting is "today". Recorded live responses can be dropped into `fixtures/` too.
+shifted so the newest posting is "today". Only synthetic data is committed; recorded live responses stay in the
+gitignored `.cache/` (replay one with `FixtureProvider(".cache/raw/recorded")`).
 
 ## Known limitations
 - **Snippets, not full descriptions:** Jooble returns a short excerpt, so skill counts undercount. Skill
   insights are capped at Medium confidence for this reason.
 - **Demand-side outlook only:** we see openings, not candidate supply. "Hard to fill" for very few postings
-  is a proxy (a specialised niche), not a measured talent shortage.
+  is a proxy (a specialised niche), not a measured talent shortage. Market size comes from the job board's own
+  total (loose keyword matches), scaled by the share of fetched postings that were relevant.
+- **Dates are "posted or refreshed":** Jooble's `updated` field changes when an ad is refreshed.
 - **Salary periods are sometimes inferred** from magnitude when the text doesn't say. Only amounts that
   allow two readings (e.g. "$5,000", "₹5,00,000") are flagged, while "$150k" is taken as annual. Other currencies are
   converted at a static FX table. Both are counted and flagged in the brief.

@@ -370,3 +370,66 @@ def test_brief_names_the_widened_search_area(graph):
     assert out["brief"]["run_notes"]["broaden_retries"] >= 1  # 7-day window in one city is too thin
     assert "Texas (widened from Austin)" in out["brief"]["insights"][0]["text"]
     assert out["brief"]["location"] == "Austin"  # the request itself is unchanged
+
+
+# --------------------------------------------------------------------- cancel / reject, broaden, currency
+def test_rejecting_the_plan_ends_the_run_without_fetching(graph):
+    config = cfg()
+    out = graph.invoke({"raw_request": "Data Analyst, Bangalore"}, config)
+    assert pause(out)["type"] == "approve_plan"
+    for decision in ({"approved": False},):
+        out = graph.invoke(Command(resume=decision), config)
+    snap = graph.get_state(config)
+    assert out.get("cancelled") is True and not snap.next  # reached END
+    assert "postings" not in snap.values and "brief" not in snap.values  # nothing fetched, no brief
+    assert any("rejected" in w for w in snap.values["warnings"])
+
+
+@pytest.mark.parametrize("decision", [False, "no", "reject", {"cancel": True}])
+def test_every_reject_form_stops_at_the_plan_pause(graph, decision):
+    config = cfg()
+    graph.invoke({"raw_request": "Data Analyst, Bangalore"}, config)
+    out = graph.invoke(Command(resume=decision), config)
+    assert out.get("cancelled") is True and "postings" not in out
+
+
+def test_cancel_at_the_clarify_pause_ends_the_run(graph):
+    config = cfg()
+    out = graph.invoke({"raw_request": "Engineer, Texas"}, config)
+    assert pause(out)["type"] == "clarify"
+    out = graph.invoke(Command(resume={"cancel": True}), config)
+    assert out.get("cancelled") is True and not graph.get_state(config).next and "plan" not in out
+
+
+def test_broadening_an_unknown_city_does_not_waste_retries(graph):
+    out, _ = run_to_end(graph, {"request": {"role": "Pilot", "location": "Reykjavik"}}, cfg())
+    notes = out["brief"]["run_notes"]
+    assert notes["postings_analysed"] == 0 and notes["retries_exhausted"]
+    assert notes["broaden_retries"] == 2
+    assert any("cannot be widened" in a or "no wider search" in a for a in notes["assumptions"])
+    assert "no market evidence" in out["brief"]["summary"]  # zero postings: honest, deterministic summary
+    assert out["brief"]["hiring_outlook"]["confidence"] == "Low"
+    assert "default" in out["brief"]["hiring_outlook"]["reason"].lower()
+
+
+def test_unknown_currency_is_ignored_with_an_assumption(graph):
+    out, _ = run_to_end(graph, {"request": {"role": "Data Analyst", "location": "Bangalore", "currency": "XYZ"}}, cfg())
+    assert out["stats"]["salary"]["currency"] == "INR" and out["stats"]["salary"]["n_disclosed"] > 0
+    assert any("'XYZ' is not supported" in a for a in out["brief"]["run_notes"]["assumptions"])
+    out, _ = run_to_end(graph, {"request": {"role": "Data Analyst", "location": "Bangalore", "currency": "rupees"}}, cfg())
+    assert out["request"]["currency"] == "INR" and out["request"]["currency_source"] == "explicit"
+
+
+def test_senior_request_drops_junior_and_intern_titles(graph):
+    out, _ = run_to_end(graph, {"request": {"role": "Data Analyst", "location": "Bangalore", "seniority": "senior"}}, cfg())
+    from app.stats import JUNIOR_WORDS, _title_words
+
+    rel = {p["id"]: p for p in out["postings"] if p["id"] in set(out["relevant_ids"])}
+    assert rel and not any(_title_words(p["title"]) & JUNIOR_WORDS for p in rel.values())
+
+
+def test_market_total_reaches_the_outlook(graph):
+    out, _ = run_to_end(graph, {"raw_request": "Data Analyst, Bangalore"}, cfg())
+    assert out["market_total"] == 416  # the fixture's totalCount
+    assert out["stats"]["est_market_openings"] >= out["stats"]["n_relevant"]
+    assert any("matching openings" in s for s in out["outlook"]["signals"])

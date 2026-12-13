@@ -23,7 +23,8 @@ Gemini to Groq, then to deterministic heuristics, so a run never crashes and eve
 The agent pauses twice with `interrupt()`. **Clarify** fires when the role or location is ambiguous ("Engineer",
 "Texas"). An LLM check is backed by rule-based guardrails, and it asks 1-3 questions with suggested options. **Approve
 plan** fires before any API budget is spent, and the user can edit titles, location, date range or pages (edits are
-validated and clamped). The checkpointer saves state after every node, so resuming is
+validated and clamped) or reject the plan. Rejecting, or cancelling at either pause, routes the graph to END, so
+nothing is fetched. The checkpointer saves state after every node, so resuming is
 `invoke(Command(resume=answers), same thread_id)`: the paused node re-enters and `interrupt()` returns the answer.
 Vague answers trigger a second round. After two rounds the agent proceeds with the most common interpretation and
 records it as an assumption. With `SqliteSaver`, a run paused in one server process resumes in another; I tested
@@ -38,8 +39,11 @@ this by killing the server mid-pause. A LangGraph Store remembers preferences su
 - **Sample, not census.** At most 3 titles × 2 pages per run (budget rules), ranked by Jooble. Recency and
   employer shares inherit Jooble's ranking bias.
 - **Crude relevance and dedupe.** A posting is relevant only if its title contains every word of a variant (this misses
-  creative titles), and two genuine openings with the same title, company and city collapse into one.
+  creative titles), and two genuine openings with the same title, company and city collapse into one. Seniority is read from titles
+  only: interns are kept out of pay and conflicting levels dropped only when the title says so.
 - **Proxy outlook.** The label uses demand-side rules with hand-set thresholds. We see openings, not candidates.
+  Market size is estimated from Jooble's own total (loose keyword matches) scaled by the relevant share, so it is
+  approximate. Jooble's date is "posted or refreshed", which flatters freshness.
 - **Exact-match cache.** "Austin, TX" and "Austin, Texas" are different requests, so a re-phrased plan misses the
   cache and needs live calls.
 - **Free tiers.** Gemini and Groq rate-limit. Fallbacks keep runs alive, but heuristic prose is plainer.

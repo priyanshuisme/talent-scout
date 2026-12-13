@@ -84,8 +84,8 @@ class FixtureProvider(JobProvider):
             if not _location_matches(query.location, meta.get("location", "")):
                 continue
             score = max((len(q_words & _tokens(k)) for k in meta.get("keywords", [])), default=0)
-            # Ties go to the alphabetically first file, so the synthetic sets take precedence
-            # over recorded live responses (named live_jooble_*.json) for the same query.
+            # Ties go to the alphabetically first file. (Only synthetic sets live in fixtures/;
+            # recorded live responses stay in the gitignored .cache/raw/recorded/.)
             if score > best_score:
                 best, best_score = fx, score
         return best

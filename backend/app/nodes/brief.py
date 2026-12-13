@@ -24,7 +24,7 @@ from app.prompts import BRIEF_SYSTEM, BRIEF_USER
 from app.render import to_markdown
 from app.salary import format_money
 from app.state import ScoutState
-from app.stats import MarketStats, pct
+from app.stats import NO_EVIDENCE_REASON, MarketStats, pct
 
 TOP_SKILLS_IN_BRIEF = 5
 
@@ -46,9 +46,11 @@ def build_facts(st: MarketStats, role: str, location: str) -> list[dict[str, Any
         return facts
 
     r = st.recency
-    fresh = f"; {r.last_30_days} of {r.n_with_date} dated postings were posted in the last 30 days" if r.n_with_date else ""
+    fresh = f"; {r.last_30_days} of {r.n_with_date} dated postings were posted or refreshed in the last 30 days" if r.n_with_date else ""
+    market = (f"; the job board reports about {st.est_market_openings} matching openings in total"
+              if st.est_market_openings and st.est_market_openings > n else "")
     add("demand", f"{n} relevant {role} postings were found in {location} "
-        f"({st.n_duplicates_removed} duplicates removed){fresh}.", n, confidence_for(n))
+        f"({st.n_duplicates_removed} duplicates removed){fresh}{market}.", n, confidence_for(n))
 
     sal = st.salary
     if sal.n_disclosed:
@@ -59,8 +61,11 @@ def build_facts(st: MarketStats, role: str, location: str) -> list[dict[str, Any
             f"(middle 50%: {sal.band()}), based on {sal.n_disclosed} postings that state pay.",
             sal.n_disclosed, confidence_for(sal.n_disclosed, consistent=consistent))
     else:
-        add("compensation", f"None of the {n} postings state usable pay, so no salary band can be given.", n, "Low")
-    add("compensation", f"{pct(sal.n_disclosed, n)} of postings ({sal.n_disclosed} of {n}) disclose pay.", n, confidence_for(n))
+        add("compensation", f"None of the {sal.n_postings} postings state usable pay, so no salary band can be given.",
+            sal.n_postings, "Low")
+    # Denominator = postings considered for pay (interns/trainees excluded), the same one the dashboard uses.
+    add("compensation", f"{pct(sal.n_disclosed, sal.n_postings)} of postings ({sal.n_disclosed} of {sal.n_postings}) "
+        "disclose usable pay.", sal.n_postings, confidence_for(sal.n_postings))
 
     if st.top_skills:
         top = ", ".join(f"{s} ({pct(c, n)})" for s, c in st.top_skills[:TOP_SKILLS_IN_BRIEF])
@@ -74,10 +79,15 @@ def build_facts(st: MarketStats, role: str, location: str) -> list[dict[str, Any
         add("employers", f"Top hiring employers: {emps} across {st.distinct_employers} employers{share}.", n, confidence_for(n))
 
     if r.n_with_date and r.median_age_days is not None:
-        add("recency", f"The median posting is {r.median_age_days:g} days old; {r.last_7_days} were posted in the last 7 days.",
+        add("recency", f"The median posting was posted or refreshed {r.median_age_days:g} days ago; "
+            f"{r.last_7_days} were posted or refreshed in the last 7 days.",
             r.n_with_date, confidence_for(r.n_with_date))
 
     caveats = []
+    if st.n_interns_excluded_from_pay:
+        k = st.n_interns_excluded_from_pay
+        caveats.append(f"{k} intern or trainee posting{'' if k == 1 else 's'} {'was' if k == 1 else 'were'} "
+                       "left out of the pay figures (stipends, not salaries)")
     if sal.n_period_inferred:
         caveats.append(f"the pay period was inferred from the amount for {sal.n_period_inferred} salar{'y' if sal.n_period_inferred == 1 else 'ies'}")
     if sal.n_hourly_or_monthly:
@@ -87,7 +97,7 @@ def build_facts(st: MarketStats, role: str, location: str) -> list[dict[str, Any
         caveats.append(f"{sal.n_converted} salar{'y was' if sal.n_converted == 1 else 'ies were'} converted to "
                        f"{sal.currency} at static {sal.fx_date} FX rates")
     if caveats:
-        add("data", "Pay data caveat: " + "; ".join(caveats) + ".", sal.n_disclosed, confidence_for(sal.n_disclosed))
+        add("data", "Pay data caveat: " + "; ".join(caveats) + ".", sal.n_disclosed or n, confidence_for(sal.n_disclosed or n))
     return facts
 
 
@@ -134,10 +144,18 @@ def write_brief(state: ScoutState) -> dict[str, Any]:
         HumanMessage(BRIEF_USER.format(role=req["role"], location=scope, outlook=outlook["label"],
                                        signals="; ".join(outlook["signals"]), variants=", ".join(variants), facts=fact_lines)),
     ]
-    narrative, notes = structured_call(BriefNarrative, messages, task="write_brief")
     fallback = heuristic_narrative(req["role"], scope, facts, outlook["label"], outlook["signals"], variants)
-    if narrative is None:
-        narrative = fallback
+    if st.n_relevant == 0:
+        # Nothing to analyse: no LLM call, and the brief says plainly that there is no evidence.
+        narrative, notes = fallback.model_copy(update={
+            "summary": (f"No relevant {req['role']} postings were found in {scope}, so this brief has no market evidence. "
+                        "Try a more common job title or a wider area."),
+            "outlook_reason": f"Default label only: {NO_EVIDENCE_REASON}.",
+        }), []
+    else:
+        narrative, notes = structured_call(BriefNarrative, messages, task="write_brief")
+        if narrative is None:
+            narrative = fallback
 
     all_sources = [f["statement"] for f in facts] + outlook["signals"] + [req["role"], req["location"], scope]
     by_id = {i.fact_id: i.text for i in narrative.insights}
@@ -196,7 +214,7 @@ def write_brief(state: ScoutState) -> dict[str, Any]:
         summary=summary,
         insights=insights,
         recommendations=recs,
-        hiring_outlook=HiringOutlook(label=outlook["label"], reason=reason),
+        hiring_outlook=HiringOutlook(label=outlook["label"], reason=reason, confidence=confidence_for(st.n_relevant)),
         run_notes=run_notes,
         evidence={"stats": st.model_dump(mode="json"), "outlook_signals": outlook["signals"], "plan": plan, "facts": facts},
     )

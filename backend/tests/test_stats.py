@@ -235,3 +235,47 @@ def test_pct_is_exact_half_even_from_counts():
     assert pct(0, 0) == "0%" and pct(5, 5) == "100%"
     ms = market_stats([P(company=c, days=1) for c in "AABCDEFG"], "INR")
     assert (ms.top5_employer_count, ms.n_with_company) == (6, 8)
+
+
+def test_interns_count_as_demand_but_not_pay():
+    from app.stats import is_intern
+
+    rel = [P(salary="₹10 LPA"), P(salary="₹12 LPA"), P(title="Data Analyst Intern", salary="₹15,000 per month")]
+    assert is_intern(rel[2]) and not is_intern(rel[0])
+    st = market_stats(rel, "INR")
+    assert st.n_relevant == 3 and st.n_interns_excluded_from_pay == 1
+    assert st.salary.n_postings == 2 and st.salary.n_disclosed == 2 and st.salary.min == 1_000_000  # stipend left out
+    assert market_stats(rel, "INR", include_interns_in_pay=True).salary.n_disclosed == 3
+
+
+def test_seniority_conflicts():
+    from app.stats import seniority_conflict, wants_interns
+
+    junior_intern, senior = P(title="Junior Data Analyst Intern"), P(title="Sr. Data Analyst")
+    assert seniority_conflict(junior_intern, "senior") and not seniority_conflict(senior, "senior")
+    assert seniority_conflict(senior, "junior") and not seniority_conflict(junior_intern, "junior")
+    assert not seniority_conflict(junior_intern, "mid") and not seniority_conflict(junior_intern, None)
+    assert wants_interns("Data Analyst Intern", None) and not wants_interns("Data Analyst", "senior")
+
+
+def test_market_estimate_uses_the_job_boards_total():
+    from app.stats import estimate_openings
+
+    assert estimate_openings(7767, 212, 323) == round(7767 * 212 / 323)
+    assert estimate_openings(None, 40, 60) is None and estimate_openings(5, 40, 60) == 40  # never below what we saw
+
+
+def test_outlook_volume_comes_from_market_estimate_and_zero_is_no_evidence():
+    from app.stats import NO_EVIDENCE_REASON
+
+    def ms(n, employers, fresh, est=None):
+        m = market_stats([], "USD")
+        return m.model_copy(update={"n_relevant": n, "distinct_employers": employers, "est_market_openings": est,
+                                    "recency": m.recency.model_copy(update={"share_last_30_days": fresh})})
+
+    # 20 analysed postings would be "Favourable" by our own fetch count, but the board shows a big market
+    assert hiring_outlook(ms(20, 16, 0.9))[0] == "Favourable"
+    label, signals = hiring_outlook(ms(20, 16, 0.9, est=2000))
+    assert label == "Competitive" and any("2000 matching openings" in s for s in signals)
+    label, signals = hiring_outlook(ms(0, 0, 0.0))
+    assert label == "Hard to fill" and NO_EVIDENCE_REASON in signals

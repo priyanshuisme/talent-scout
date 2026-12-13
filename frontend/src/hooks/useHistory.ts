@@ -10,7 +10,7 @@ const MAX_ENTRIES = 15
 export interface HistoryEntry {
   threadId: string
   request: StartRunBody
-  status: RunStatus
+  status: RunStatus | 'cancelled'
   startedAt: number
   updatedAt: number
   outlook?: OutlookLabel

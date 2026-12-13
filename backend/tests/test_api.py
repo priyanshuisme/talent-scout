@@ -111,3 +111,26 @@ def test_resume_after_server_restart(client):
     assert r.status_code == 202
     events = read_sse(client, f"/runs/{tid}/stream?after=0")
     assert events[-1]["type"] == "pause" and events[-1]["pause"]["type"] == "approve_plan"
+
+
+def test_cancel_and_reject_end_the_run(client):
+    # Reject at the plan pause via approved=false
+    tid = client.post("/runs", json={"raw_request": "Data Analyst, Bangalore", "user_id": "web-test"}).json()["thread_id"]
+    ev = read_sse(client, f"/runs/{tid}/stream")
+    assert ev[-1]["pause"]["type"] == "approve_plan"
+    assert client.post(f"/runs/{tid}/resume", json={"approved": False}).status_code == 202
+    ev2 = read_sse(client, f"/runs/{tid}/stream?after={ev[-1]['seq']}")
+    assert ev2[-1]["type"] == "cancelled" and "fetch_postings" not in [e.get("node") for e in ev2]
+    assert wait_status(client, tid, "cancelled")["brief"] is None
+
+    # POST /cancel at the clarify pause
+    tid = client.post("/runs", json={"raw_request": "Engineer, Texas"}).json()["thread_id"]
+    ev = read_sse(client, f"/runs/{tid}/stream")
+    assert client.post(f"/runs/{tid}/cancel").status_code == 202
+    assert read_sse(client, f"/runs/{tid}/stream?after={ev[-1]['seq']}")[-1]["type"] == "cancelled"
+    assert client.post(f"/runs/{tid}/cancel").status_code == 409  # nothing left to cancel
+    assert client.post("/runs/does-not-exist/cancel").status_code == 404
+
+
+def test_input_lengths_are_limited(client):
+    assert client.post("/runs", json={"role": "x" * 101}).status_code == 422

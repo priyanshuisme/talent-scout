@@ -10,7 +10,7 @@ export function RecencyChart({ recency, dark }: { recency?: RecencyStats; dark: 
   const data = recency?.age_buckets ?? []
   return (
     <Card title="Posting recency"
-      subtitle={recency?.n_with_date ? `${pctOf(recency.last_30_days, recency.n_with_date)} posted in the last 30 days · median age ${recency.median_age_days} days` : undefined}>
+      subtitle={recency?.n_with_date ? `${pctOf(recency.last_30_days, recency.n_with_date)} posted or refreshed in the last 30 days · median age ${recency.median_age_days} days` : undefined}>
       {!recency?.n_with_date || !data.length ? (
         <EmptyChart message="Postings had no dates." />
       ) : (

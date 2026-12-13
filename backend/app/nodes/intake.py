@@ -11,6 +11,7 @@ from app.config import get_settings
 from app.geo import country_for_location, currency_for_country
 from app.memory import load_preferences, save_preferences
 from app.models import HiringRequest
+from app.salary import USD_RATES
 from app.state import ScoutState
 
 
@@ -22,6 +23,22 @@ def parse_raw_request(text: str) -> dict[str, Any]:
         return {"role": m["role"].strip(" ,"), "location": m["loc"].strip(" ,")}
     role, _, loc = text.partition(",")
     return {"role": role.strip(), "location": loc.strip()}
+
+
+CURRENCY_ALIASES = {
+    "RS": "INR", "RS.": "INR", "RUPEE": "INR", "RUPEES": "INR", "₹": "INR",
+    "$": "USD", "US$": "USD", "DOLLAR": "USD", "DOLLARS": "USD",
+    "€": "EUR", "EURO": "EUR", "EUROS": "EUR", "£": "GBP", "POUND": "GBP", "POUNDS": "GBP",
+}
+
+
+def normalise_currency(value: str | None) -> str | None:
+    """ISO code we can convert to (static FX table), or None. 'rupees' -> 'INR', 'XYZ' -> None.
+    An unknown code must not be used: every salary would fail conversion and look 'undisclosed'."""
+    if not value:
+        return None
+    code = CURRENCY_ALIASES.get(value.strip().upper(), value.strip().upper())
+    return code if code in USD_RATES else None
 
 
 def _store_or_none():
@@ -52,8 +69,11 @@ def intake(state: ScoutState) -> dict[str, Any]:
         country = prefs["country"]
         assumptions.append(f"Location '{req.location or 'not given'}' has no known country; used your remembered country {country}.")
 
-    if req.currency:
-        currency, source = req.currency.upper(), "explicit"
+    requested = normalise_currency(req.currency)
+    if req.currency and requested is None:
+        assumptions.append(f"Currency '{req.currency}' is not supported (known: {', '.join(USD_RATES)}); ignored it.")
+    if requested:
+        currency, source = requested, "explicit"
     elif prefs.get("currency"):
         currency, source = prefs["currency"], "remembered"
         assumptions.append(f"Reporting pay in {currency} (your remembered preference).")
@@ -61,7 +81,7 @@ def intake(state: ScoutState) -> dict[str, Any]:
         currency, source = currency_for_country(country), "location"
 
     # Remember what the user told us (explicit currency, and the country they searched).
-    save_preferences(store, user_id, {"currency": req.currency.upper() if req.currency else None, "country": country})
+    save_preferences(store, user_id, {"currency": requested, "country": country})
 
     req = req.model_copy(update={"country": country, "currency": currency, "currency_source": source})
     return {

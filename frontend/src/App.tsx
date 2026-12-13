@@ -20,7 +20,7 @@ const BriefDashboard = lazy(() => import('./components/brief/BriefDashboard').th
 export default function App() {
   const { theme, toggle } = useTheme()
   const history = useHistory()
-  const { state, start, answer, approvePlan, load, showExample, reset } = useRun(history)
+  const { state, start, answer, approvePlan, load, showExample, cancel, reset } = useRun(history)
   const backend = useBackendStatus()
   const [historyOpen, setHistoryOpen] = useState(false)
 
@@ -65,7 +65,7 @@ export default function App() {
           </>
         )}
         {(state.status === 'running' || state.status === 'paused_clarify' || state.status === 'paused_plan') && (
-          <RunView state={state} onAnswer={(a) => void answer(a)} onApprove={(p) => void approvePlan(p)} onCancel={reset} />
+          <RunView state={state} onAnswer={(a) => void answer(a)} onApprove={(p) => void approvePlan(p)} onCancel={() => void cancel()} />
         )}
         {state.status === 'done' && state.brief && (
           <Suspense fallback={<DashboardSkeleton />}>
@@ -83,7 +83,7 @@ export default function App() {
             error={state.error}
             onRetry={
               // A lost session can't be reloaded: start the same request again instead.
-              state.error.kind === 'expired' || !state.threadId
+              state.error.kind === 'expired' || state.error.kind === 'cancelled' || !state.threadId
                 ? state.request
                   ? () => void start(state.request!)
                   : undefined
