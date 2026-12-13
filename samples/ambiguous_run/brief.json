@@ -1,31 +1,31 @@
 {
   "role": "Software Engineer",
   "location": "Austin, TX",
-  "generated_at": "2026-12-12T13:34:04.341983Z",
-  "summary": "The talent market for Software Engineer in Austin, TX features 258 relevant postings with strong recent activity. Median advertised pay sits at $169k per year, and hiring competition looks intense given the 113 distinct employers active in this space.",
+  "generated_at": "2026-12-13T06:55:48.632693Z",
+  "summary": "The talent market for Software Engineer in Austin, TX features robust activity with 258 relevant postings analysed and about 2324 matching openings on the job board. Median advertised pay sits at $169k per year, and hiring looks competitive given that 82% of postings were updated in the last 30 days among 113 distinct employers.",
   "insights": [
     {
-      "text": "There are 258 relevant Software Engineer postings found in Austin, TX, with 235 of 258 dated postings posted in the last 30 days.",
+      "text": "Out of 258 relevant Software Engineer postings found in Austin, TX, 212 dated postings were posted or refreshed in the last 30 days while the job board reports about 2324 matching openings in total.",
       "confidence": "High",
       "n_postings": 258,
       "topic": "demand"
     },
     {
-      "text": "The median advertised pay is $169k per year with a middle 50% range of $147k - $191k, based on 92 postings that state pay.",
+      "text": "The median advertised pay is $169k per year with a middle 50% range of $150k - $190k, based on 89 postings that state pay.",
       "confidence": "High",
-      "n_postings": 92,
+      "n_postings": 89,
       "topic": "compensation"
     },
     {
-      "text": "Only 36% of postings, specifically 92 of 258, disclose pay, so offering transparent compensation can help your listings stand out.",
+      "text": "Only 36% of postings, representing 89 of 249, disclose usable pay for candidates to review.",
       "confidence": "High",
-      "n_postings": 258,
+      "n_postings": 249,
       "topic": "compensation"
     },
     {
-      "text": "The most requested skills to target in your requirements include Java at 5%, Agile at 2%, AWS at 2%, C++ at 2%, and Linux at 2% of 258 postings.",
+      "text": "Top requested skills include Java, Agile, Linux, AWS, and C++, though only 51 of 258 postings mention any skill.",
       "confidence": "Medium",
-      "n_postings": 258,
+      "n_postings": 51,
       "topic": "skills"
     },
     {
@@ -35,49 +35,47 @@
       "topic": "employers"
     },
     {
-      "text": "The median posting is 3.4 days old and 141 were posted in the last 7 days, indicating you need to move fast on candidates.",
+      "text": "The median posting was posted or refreshed 4.1 days ago, with 139 posted or refreshed in the last 7 days.",
       "confidence": "High",
       "n_postings": 258,
       "topic": "recency"
     },
     {
-      "text": "Pay data caveat: 10 hourly or monthly rates were annualised.",
+      "text": "Note that pay data excludes 9 intern or trainee postings, while 7 hourly or monthly rates were annualised.",
       "confidence": "High",
-      "n_postings": 92,
+      "n_postings": 89,
       "topic": "data"
     }
   ],
   "recommendations": {
     "job_title": "Software Engineer",
-    "salary_band": "$147k - $191k per year",
-    "salary_band_basis": "Middle 50% (25th-75th percentile) of 92 disclosed salaries, annualised, in USD",
+    "salary_band": "$150k - $190k per year",
+    "salary_band_basis": "Middle 50% (25th-75th percentile) of 89 disclosed salaries, annualised, in USD",
     "top_skills": [
-      "Java",
-      "Agile",
-      "AWS",
-      "C++",
-      "Linux"
-    ]
+      "Java"
+    ],
+    "top_skills_basis": "Skills named in at least 5 postings and 5% of the 258 analysed (51 mention any skill)"
   },
   "hiring_outlook": {
     "label": "Competitive",
-    "reason": "The market is competitive due to 258 relevant postings, 113 distinct employers, and 91% posted in the last 30 days, meaning many employers are hiring for the same profile right now."
+    "reason": "The market is competitive due to 258 relevant postings analysed, about 2324 matching openings on the job board, 113 distinct employers, 82% posted or refreshed in the last 30 days, and many employers hiring for the same profile right now.",
+    "confidence": "High"
   },
   "run_notes": {
     "questions_asked": [
-      "What type of engineering role are you hiring for?",
-      "Which city or metro area in Texas would you like to search?"
+      "What type of engineering discipline are you hiring for?",
+      "Which city or metro area in Texas are you targeting?"
     ],
     "answers_given": [
       {
         "round": 1,
-        "question": "What type of engineering role are you hiring for?",
+        "question": "What type of engineering discipline are you hiring for?",
         "answer": "Software Engineer",
         "vague": false
       },
       {
         "round": 1,
-        "question": "Which city or metro area in Texas would you like to search?",
+        "question": "Which city or metro area in Texas are you targeting?",
         "answer": "Austin, TX",
         "vague": false
       }
@@ -92,13 +90,16 @@
     "data_sources": {
       "jooble": 258
     },
+    "demo_data": false,
     "live_api_calls": 0,
     "broaden_retries": 0,
     "retries_exhausted": false,
     "plan_edited_by_user": true,
     "analysis_batches": 3,
     "llm_fallbacks": [
-      "write_brief: insight F7 had untraceable numbers; used the computed fact text"
+      "analyse_batch[0]: gemini:gemini-3.5-flash-lite failed (attempt 1): 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, hea",
+      "analyse_batch[0]: succeeded with gemini:gemini-3.5-flash-lite (attempt 2)",
+      "analyse_batch[2]: dropped 1 LLM skill mention(s) not found in the posting text"
     ]
   },
   "evidence": {
@@ -155,29 +156,29 @@
       "n_with_company": 256,
       "recency": {
         "n_with_date": 258,
-        "last_7_days": 141,
-        "last_30_days": 235,
-        "older_than_30_days": 23,
-        "share_last_30_days": 0.9108527131782945,
-        "median_age_days": 3.4,
+        "last_7_days": 139,
+        "last_30_days": 212,
+        "older_than_30_days": 46,
+        "share_last_30_days": 0.8217054263565892,
+        "median_age_days": 4.1,
         "newest": "2026-12-12T02:11:45.741843Z",
         "oldest": "2026-10-15T00:00:00Z",
         "age_buckets": [
           {
             "label": "0-7 days",
-            "count": 141
+            "count": 139
           },
           {
             "label": "8-14 days",
-            "count": 38
+            "count": 39
           },
           {
             "label": "15-30 days",
-            "count": 56
+            "count": 34
           },
           {
             "label": "31-60 days",
-            "count": 23
+            "count": 46
           },
           {
             "label": "60+ days",
@@ -188,17 +189,17 @@
       "salary": {
         "currency": "USD",
         "period": "year",
-        "n_postings": 258,
-        "n_disclosed": 92,
-        "disclosure_share": 0.35658914728682173,
+        "n_postings": 249,
+        "n_disclosed": 89,
+        "disclosure_share": 0.357429718875502,
         "median": 169050.0,
-        "p25": 146618.75,
-        "p75": 190600.0,
+        "p25": 150000.0,
+        "p75": 190000.0,
         "min": 20400.0,
-        "max": 280800.0,
+        "max": 276000.0,
         "n_period_inferred": 0,
         "n_converted": 0,
-        "n_hourly_or_monthly": 10,
+        "n_hourly_or_monthly": 7,
         "n_excluded": 0,
         "fx_date": "2026-11",
         "histogram": [
@@ -210,7 +211,7 @@
           {
             "lo": 50000.0,
             "hi": 100000.0,
-            "count": 3
+            "count": 1
           },
           {
             "lo": 100000.0,
@@ -230,7 +231,7 @@
           {
             "lo": 250000.0,
             "hi": 300000.0,
-            "count": 5
+            "count": 4
           }
         ]
       },
@@ -244,6 +245,10 @@
           6
         ],
         [
+          "Linux",
+          6
+        ],
+        [
           "AWS",
           4
         ],
@@ -252,16 +257,8 @@
           4
         ],
         [
-          "Linux",
-          4
-        ],
-        [
           "Python",
           4
-        ],
-        [
-          "IOS",
-          3
         ],
         [
           "Kubernetes",
@@ -284,7 +281,7 @@
           2
         ],
         [
-          "LLM",
+          "IOS",
           2
         ],
         [
@@ -294,17 +291,25 @@
         [
           "PostgreSQL",
           2
+        ],
+        [
+          "React",
+          2
         ]
       ],
-      "n_postings_with_skills": 52,
+      "n_postings_with_skills": 51,
       "sources": {
         "jooble": 258
-      }
+      },
+      "n_interns_excluded_from_pay": 9,
+      "market_total": 4252,
+      "est_market_openings": 2324
     },
     "outlook_signals": [
-      "258 relevant postings",
+      "258 relevant postings analysed",
+      "about 2324 matching openings on the job board",
       "113 distinct employers",
-      "91% posted in the last 30 days",
+      "82% posted or refreshed in the last 30 days",
       "many employers hiring for the same profile right now"
     ],
     "plan": {
@@ -316,37 +321,37 @@
       "location": "Austin, TX",
       "country": "US",
       "date_range_days": 60,
-      "target_postings": 200,
+      "target_postings": 150,
       "pages_per_search": 2,
-      "rationale": "These two titles represent the standard terminology used by employers for this role in the specified market."
+      "rationale": "These two titles capture the vast majority of standard software engineering job postings in the Austin market."
     },
     "facts": [
       {
         "id": "F1",
         "topic": "demand",
-        "statement": "258 relevant Software Engineer postings were found in Austin, TX (41 duplicates removed); 235 of 258 dated postings were posted in the last 30 days.",
+        "statement": "258 relevant Software Engineer postings were found in Austin, TX (41 duplicates removed); 212 of 258 dated postings were posted or refreshed in the last 30 days; the job board reports about 2324 matching openings in total.",
         "n": 258,
         "confidence": "High"
       },
       {
         "id": "F2",
         "topic": "compensation",
-        "statement": "Median advertised pay is $169k per year (middle 50%: $147k - $191k), based on 92 postings that state pay.",
-        "n": 92,
+        "statement": "Median advertised pay is $169k per year (middle 50%: $150k - $190k), based on 89 postings that state pay.",
+        "n": 89,
         "confidence": "High"
       },
       {
         "id": "F3",
         "topic": "compensation",
-        "statement": "36% of postings (92 of 258) disclose pay.",
-        "n": 258,
+        "statement": "36% of postings (89 of 249) disclose usable pay.",
+        "n": 249,
         "confidence": "High"
       },
       {
         "id": "F4",
         "topic": "skills",
-        "statement": "Most requested skills: Java (5%), Agile (2%), AWS (2%), C++ (2%), Linux (2%) of 258 postings.",
-        "n": 258,
+        "statement": "Most requested skills: Java (13 postings, 5%), Agile (6 postings, 2%), Linux (6 postings, 2%), AWS (4 postings, 2%), C++ (4 postings, 2%); 51 of 258 postings mention any skill.",
+        "n": 51,
         "confidence": "Medium"
       },
       {
@@ -359,15 +364,15 @@
       {
         "id": "F6",
         "topic": "recency",
-        "statement": "The median posting is 3.4 days old; 141 were posted in the last 7 days.",
+        "statement": "The median posting was posted or refreshed 4.1 days ago; 139 were posted or refreshed in the last 7 days.",
         "n": 258,
         "confidence": "High"
       },
       {
         "id": "F7",
         "topic": "data",
-        "statement": "Pay data caveat: 10 hourly or monthly rates were annualised.",
-        "n": 92,
+        "statement": "Pay data caveat: 9 intern or trainee postings were left out of the pay figures (stipends, not salaries); 7 hourly or monthly rates were annualised.",
+        "n": 89,
         "confidence": "High"
       }
     ]

@@ -4,24 +4,24 @@
     "questions": [
       {
         "id": "role_discipline",
-        "question": "What type of engineering role are you hiring for?",
-        "why": "Different engineering disciplines have completely different pay scales and skill sets.",
+        "question": "What type of engineering discipline are you hiring for?",
+        "why": "Different engineering fields have completely different pay scales and required skills.",
         "options": [
           "Software Engineer",
-          "Mechanical Engineer",
           "Civil Engineer",
+          "Mechanical Engineer",
           "Electrical Engineer"
         ]
       },
       {
         "id": "location_scope",
-        "question": "Which city or metro area in Texas would you like to search?",
-        "why": "Texas contains several distinct metropolitan job markets with different local pay trends.",
+        "question": "Which city or metro area in Texas are you targeting?",
+        "why": "Texas has multiple distinct job markets like Austin, Dallas, and Houston.",
         "options": [
           "Austin, TX",
-          "Dallas-Fort Worth, TX",
+          "Dallas, TX",
           "Houston, TX",
-          "Whole state of Texas"
+          "All of Texas"
         ]
       }
     ],

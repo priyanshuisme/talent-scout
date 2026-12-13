@@ -31,9 +31,13 @@ records it as an assumption. With `SqliteSaver`, a run paused in one server proc
 this by killing the server mid-pause. A LangGraph Store remembers preferences such as currency across runs.
 
 ## Failure modes (honest)
-- **Thin skill evidence.** Jooble returns ~270-character snippets. In the Bangalore sample only 64 of 212 postings
-  mention any skill, so shares like "SQL 13%" are lower bounds. Skill insights are capped at Medium.
-- **Sparse, messy pay.** Only 8% of Bangalore postings (18 of 212) disclose pay, so that band rests on 18 points.
+- **Thin skill evidence.** Jooble returns ~270-character snippets. In the Bangalore sample only 72 of 211 postings
+  mention any skill, so shares like "SQL 13%" are lower bounds. Skill insights are capped at Medium, skills the LLM
+  names must appear in the posting text, and only skills in 5+ postings and 5%+ of them are recommended (in
+  Austin that leaves just Java). Ambiguous words (Go, Excel, R, PLC) count only in a skills list, so a real
+  "experience with Go" in prose can be missed unless the LLM also finds it.
+- **Sparse, messy pay.** Only 8% of Bangalore postings (17 of 209, interns excluded) disclose pay, so that band rests
+  on 17 points.
   Unstated pay periods are inferred from magnitude, and a "$ 5000 p.a." on an Indian listing is probably a mislabelled
   currency that I convert anyway.
 - **Sample, not census.** At most 3 titles × 2 pages per run (budget rules), ranked by Jooble. Recency and

@@ -1,98 +1,95 @@
 {
   "role": "Data Analyst",
   "location": "Bangalore",
-  "generated_at": "2026-12-12T13:33:50.722188Z",
-  "summary": "The Bangalore talent market for Data Analyst shows competitive hiring activity with 212 relevant postings from 174 distinct employers. Median advertised pay sits at ₹7.0 L per year, though only 8% of roles disclose salary details. With active recruitment and recent listings, employers face a dynamic hiring environment.",
+  "generated_at": "2026-12-13T06:55:04.895251Z",
+  "summary": "The Bangalore market for Data Analyst shows strong demand with 211 relevant postings and about 5074 matching openings on the job board. Compensation transparency is limited, but median advertised pay sits at ₹7.2 L per year. Hiring will require competitive positioning against 173 distinct employers.",
   "insights": [
     {
-      "text": "Out of 212 relevant Data Analyst postings found in Bangalore, 172 were posted in the last 30 days.",
+      "text": "Out of 211 relevant Data Analyst postings found in Bangalore, 170 dated postings were posted or refreshed in the last 30 days while the job board reports about 5074 matching openings in total.",
       "confidence": "High",
-      "n_postings": 212,
+      "n_postings": 211,
       "topic": "demand"
     },
     {
-      "text": "The median advertised pay is ₹7.0 L per year with a middle 50% range of ₹4.6 L - ₹12.1 L based on 18 postings.",
+      "text": "Median advertised pay is ₹7.2 L per year with a middle 50% range of ₹4.8 L - ₹13.0 L, based on 17 postings that state pay.",
       "confidence": "Medium",
-      "n_postings": 18,
+      "n_postings": 17,
       "topic": "compensation"
     },
     {
-      "text": "Only 8% of postings, representing 18 of 212, choose to disclose pay.",
+      "text": "Only 8% of postings, representing 17 of 209, disclose usable pay.",
       "confidence": "High",
-      "n_postings": 212,
+      "n_postings": 209,
       "topic": "compensation"
     },
     {
-      "text": "Key skills to target in candidate screens include SQL at 13%, Power BI at 11%, Dashboards at 9%, Python at 7%, and Data visualisation at 3% of 212 postings.",
+      "text": "Most requested skills include SQL appearing in 27 postings, Power BI in 23 postings, Dashboards in 20 postings, Python in 14 postings, and Data visualisation in 6 postings out of 72 total postings mentioning skills.",
       "confidence": "Medium",
-      "n_postings": 212,
+      "n_postings": 72,
       "topic": "skills"
     },
     {
-      "text": "Top hiring employers include Airbus with 5, Capco with 4, and Eurofins with 4 openings across 174 employers.",
+      "text": "Top hiring employers include Airbus with 5, Capco with 4, and Eurofins with 4 across 173 employers, with the top 5 employers accounting for 9% of postings.",
       "confidence": "High",
-      "n_postings": 212,
+      "n_postings": 211,
       "topic": "employers"
     },
     {
-      "text": "The median posting is 10.6 days old with 75 posted in the last 7 days.",
+      "text": "The median posting was posted or refreshed 11.3 days ago, and 73 were posted or refreshed in the last 7 days.",
       "confidence": "High",
-      "n_postings": 212,
+      "n_postings": 211,
       "topic": "recency"
     },
     {
-      "text": "Pay data includes 2 hourly or monthly rates annualised and 1 salary converted to INR at static 2026-11 FX rates.",
+      "text": "Pay data excludes 2 intern or trainee postings left out of the pay figures due to being stipends rather than salaries, while 2 hourly or monthly rates were annualised.",
       "confidence": "Medium",
-      "n_postings": 18,
+      "n_postings": 17,
       "topic": "data"
     }
   ],
   "recommendations": {
     "job_title": "Data Analyst",
-    "salary_band": "₹4.6 L - ₹12.1 L per year",
-    "salary_band_basis": "Middle 50% (25th-75th percentile) of 18 disclosed salaries, annualised, in INR",
+    "salary_band": "₹4.8 L - ₹13.0 L per year",
+    "salary_band_basis": "Middle 50% (25th-75th percentile) of 17 disclosed salaries, annualised, in INR",
     "top_skills": [
       "SQL",
       "Power BI",
       "Dashboards",
-      "Python",
-      "Data visualisation"
-    ]
+      "Python"
+    ],
+    "top_skills_basis": "Skills named in at least 5 postings and 5% of the 211 analysed (72 mention any skill)"
   },
   "hiring_outlook": {
     "label": "Competitive",
-    "reason": "The market is competitive due to 212 relevant postings, 174 distinct employers, 81% posted in the last 30 days, and many employers hiring for the same profile right now."
+    "reason": "The market features high employer competition with 211 relevant postings, 173 distinct employers, and 81% of listings refreshed recently.",
+    "confidence": "High"
   },
   "run_notes": {
     "questions_asked": [],
     "answers_given": [],
-    "postings_analysed": 212,
+    "postings_analysed": 211,
     "postings_fetched": 395,
     "duplicates_removed": 72,
     "assumptions": [],
     "warnings": [],
     "data_sources": {
-      "jooble": 212
+      "jooble": 211
     },
+    "demo_data": false,
     "live_api_calls": 0,
     "broaden_retries": 0,
     "retries_exhausted": false,
     "plan_edited_by_user": false,
     "analysis_batches": 3,
-    "llm_fallbacks": [
-      "fetch_postings: gemini:gemini-3.5-flash-lite failed (attempt 1): 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, hea",
-      "fetch_postings: succeeded with gemini:gemini-3.5-flash-lite (attempt 2)",
-      "analyse_batch[2]: gemini:gemini-3.5-flash-lite failed (attempt 1): 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, hea",
-      "analyse_batch[2]: succeeded with gemini:gemini-3.5-flash-lite (attempt 2)"
-    ]
+    "llm_fallbacks": []
   },
   "evidence": {
     "stats": {
       "n_fetched": 395,
       "n_duplicates_removed": 72,
       "n_unique": 323,
-      "n_relevant": 212,
-      "distinct_employers": 174,
+      "n_relevant": 211,
+      "distinct_employers": 173,
       "top_employers": [
         [
           "Airbus",
@@ -135,34 +132,34 @@
           2
         ]
       ],
-      "top5_employer_share": 0.08962264150943396,
+      "top5_employer_share": 0.09004739336492891,
       "top5_employer_count": 19,
-      "n_with_company": 212,
+      "n_with_company": 211,
       "recency": {
-        "n_with_date": 212,
-        "last_7_days": 75,
-        "last_30_days": 172,
-        "older_than_30_days": 40,
-        "share_last_30_days": 0.8113207547169812,
-        "median_age_days": 10.6,
+        "n_with_date": 211,
+        "last_7_days": 73,
+        "last_30_days": 170,
+        "older_than_30_days": 41,
+        "share_last_30_days": 0.8056872037914692,
+        "median_age_days": 11.3,
         "newest": "2026-12-12T11:53:56.043855Z",
-        "oldest": "2026-10-13T18:50:48.055848Z",
+        "oldest": "2026-10-15T00:00:00Z",
         "age_buckets": [
           {
             "label": "0-7 days",
-            "count": 75
+            "count": 73
           },
           {
             "label": "8-14 days",
-            "count": 54
+            "count": 55
           },
           {
             "label": "15-30 days",
-            "count": 43
+            "count": 42
           },
           {
             "label": "31-60 days",
-            "count": 40
+            "count": 41
           },
           {
             "label": "60+ days",
@@ -173,16 +170,16 @@
       "salary": {
         "currency": "INR",
         "period": "year",
-        "n_postings": 212,
-        "n_disclosed": 18,
-        "disclosure_share": 0.08490566037735849,
-        "median": 705000.0,
-        "p25": 457500.0,
-        "p75": 1206250.0,
+        "n_postings": 209,
+        "n_disclosed": 17,
+        "disclosure_share": 0.08133971291866028,
+        "median": 720000.0,
+        "p25": 480000.0,
+        "p75": 1300000.0,
         "min": 275000.0,
         "max": 2050000.0,
         "n_period_inferred": 0,
-        "n_converted": 1,
+        "n_converted": 0,
         "n_hourly_or_monthly": 2,
         "n_excluded": 0,
         "fx_date": "2026-11",
@@ -190,7 +187,7 @@
           {
             "lo": 250000.0,
             "hi": 500000.0,
-            "count": 7
+            "count": 6
           },
           {
             "lo": 500000.0,
@@ -279,27 +276,31 @@
           4
         ],
         [
-          "Data analysis",
-          4
-        ],
-        [
           "Power Query",
           4
         ],
         [
           "Snowflake",
           4
+        ],
+        [
+          "Agile",
+          3
         ]
       ],
-      "n_postings_with_skills": 71,
+      "n_postings_with_skills": 72,
       "sources": {
-        "jooble": 212
-      }
+        "jooble": 211
+      },
+      "n_interns_excluded_from_pay": 2,
+      "market_total": 7767,
+      "est_market_openings": 5074
     },
     "outlook_signals": [
-      "212 relevant postings",
-      "174 distinct employers",
-      "81% posted in the last 30 days",
+      "211 relevant postings analysed",
+      "about 5074 matching openings on the job board",
+      "173 distinct employers",
+      "81% posted or refreshed in the last 30 days",
       "many employers hiring for the same profile right now"
     ],
     "plan": {
@@ -313,56 +314,56 @@
       "date_range_days": 60,
       "target_postings": 150,
       "pages_per_search": 2,
-      "rationale": "These three variants capture the most common employer search terms for data analyst roles without introducing higher-level seniority."
+      "rationale": "These title variants cover the most common nomenclature for data analyst roles while capturing both general and business intelligence focused positions."
     },
     "facts": [
       {
         "id": "F1",
         "topic": "demand",
-        "statement": "212 relevant Data Analyst postings were found in Bangalore (72 duplicates removed); 172 of 212 dated postings were posted in the last 30 days.",
-        "n": 212,
+        "statement": "211 relevant Data Analyst postings were found in Bangalore (72 duplicates removed); 170 of 211 dated postings were posted or refreshed in the last 30 days; the job board reports about 5074 matching openings in total.",
+        "n": 211,
         "confidence": "High"
       },
       {
         "id": "F2",
         "topic": "compensation",
-        "statement": "Median advertised pay is ₹7.0 L per year (middle 50%: ₹4.6 L - ₹12.1 L), based on 18 postings that state pay.",
-        "n": 18,
+        "statement": "Median advertised pay is ₹7.2 L per year (middle 50%: ₹4.8 L - ₹13.0 L), based on 17 postings that state pay.",
+        "n": 17,
         "confidence": "Medium"
       },
       {
         "id": "F3",
         "topic": "compensation",
-        "statement": "8% of postings (18 of 212) disclose pay.",
-        "n": 212,
+        "statement": "8% of postings (17 of 209) disclose usable pay.",
+        "n": 209,
         "confidence": "High"
       },
       {
         "id": "F4",
         "topic": "skills",
-        "statement": "Most requested skills: SQL (13%), Power BI (11%), Dashboards (9%), Python (7%), Data visualisation (3%) of 212 postings.",
-        "n": 212,
+        "statement": "Most requested skills: SQL (27 postings, 13%), Power BI (23 postings, 11%), Dashboards (20 postings, 9%), Python (14 postings, 7%), Data visualisation (6 postings, 3%); 72 of 211 postings mention any skill.",
+        "n": 72,
         "confidence": "Medium"
       },
       {
         "id": "F5",
         "topic": "employers",
-        "statement": "Top hiring employers: Airbus (5), Capco (4), Eurofins (4) across 174 employers; the top 5 employers account for 9% of postings.",
-        "n": 212,
+        "statement": "Top hiring employers: Airbus (5), Capco (4), Eurofins (4) across 173 employers; the top 5 employers account for 9% of postings.",
+        "n": 211,
         "confidence": "High"
       },
       {
         "id": "F6",
         "topic": "recency",
-        "statement": "The median posting is 10.6 days old; 75 were posted in the last 7 days.",
-        "n": 212,
+        "statement": "The median posting was posted or refreshed 11.3 days ago; 73 were posted or refreshed in the last 7 days.",
+        "n": 211,
         "confidence": "High"
       },
       {
         "id": "F7",
         "topic": "data",
-        "statement": "Pay data caveat: 2 hourly or monthly rates were annualised; 1 salary was converted to INR at static 2026-11 FX rates.",
-        "n": 18,
+        "statement": "Pay data caveat: 2 intern or trainee postings were left out of the pay figures (stipends, not salaries); 2 hourly or monthly rates were annualised.",
+        "n": 17,
         "confidence": "Medium"
       }
     ]
